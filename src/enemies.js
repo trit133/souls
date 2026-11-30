@@ -229,7 +229,7 @@ export const TYPES = {
 
 // Elites lead the packs guarding seals: bigger, tougher, glowing in their trait's colour, with one trait.
 // frenzied: faster everything; armoured: takes a third less damage and hard to stagger; blazing: fire on every hit
-// and a heat aura that burns anyone close (main.js)
+// (only through their hits: being near one does nothing)
 export const NIGHT = { hp: 1.4, dmg: 1.3, spd: 1.2, gap: 0.7, aggro: 1.3, watch: 5 };
 
 export const ELITE = {

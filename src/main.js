@@ -2368,7 +2368,6 @@ class Game {
           e.rig.root.visible = near && !(e.state === 'dead' && !e.ragdoll && e.t > (e.effigy ? 3 : 4.5)); // (a ragdoll stays where it fell)
           if (near) e.update(dt * this.runes.foeTime); // (a Sandevistan roll nearly stops them: runes.js)
         }
-        this.blazeAura(dt);
         for (const b of this.bosses) {
           const near = close(b, 50);
           if (!near) b.rig.root.visible = false;
@@ -2497,22 +2496,6 @@ class Game {
       + `<div class="fp-row"><b>Armour</b><span>${d.armor}%</span></div><div class="fp-bar"><i style="width:${d.armor / 0.6}%"></i></div>`
       + `<div class="fp-row"><b>Resistances</b></div><div class="fp-list">${res}</div>`
       + (deals.length ? `<div class="fp-row"><b>Deals</b></div><div class="fp-list">${deals.map((k) => `<span class="fp-res" style="color:${TYPE_COLOR[k]}">${k[0].toUpperCase() + k.slice(1)}</span>`).join('')}</div>` : '');
-  }
-
-  // blazing elites burn anyone standing close (each device burns its own player)
-  blazeAura(dt) {
-    const p = this.player;
-    if (!p?.alive || (this.blazeT = (this.blazeT || 0) - dt) > 0) return;
-    for (const e of this.enemies) {
-      if (e.elite !== 'blazing' || !e.alive || p.distTo(e) > 2.6) continue;
-      this.blazeT = 0.5;
-      if (p.iframe()) return;
-      const mit = mitigate({ fire: 3 * NUM * (e.dmgScale || 1) }, p.tree, 1);
-      p.hp -= mit.total; p.rig.flash(1, 0.5, 0.2);
-      for (const [k, v] of Object.entries(mit.build)) if (v > 0) p.status.add(k, v, this);
-      if (p.hp <= 0) p.die();
-      return;
-    }
   }
 
   toggleLock() {
