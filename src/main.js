@@ -45,7 +45,7 @@ import { rng } from './world.js';
 import { MINI_GOLD, BOSS_GOLD, FINAL_GOLD, KILL_AREA, MASTER_TIER, MASTER_VERSION, extraEnemyShare, killGold, partyShare, GOLD_RATE, REGION_GOLD } from './progress.js';
 const FULL_CLEAR_EMERALDS = 5; // for killing everything in a dungeon
 import { wornOutfit, migrateCosmetics, cosmetics, tickOutfitColors } from './outfits.js';
-import { treeStats, migrateUpgrades, migrateTree, TREE_VERSION, TREES } from './skilltree.js';
+import { treeStats, migrateUpgrades, migrateTree, TREE_VERSION, TREES, RES_PICKS } from './skilltree.js';
 import { playerParts, enemyParts, scaleParts, sumParts, ELEMS, TYPES, TYPE_COLOR, BUILD_PER_DMG, SPELL_BUILD, rollElems, mitigate } from './damage.js';
 import { TreeUI } from './treeui.js';
 import { SkinMenu } from './skinmenu.js';
@@ -903,6 +903,21 @@ class Game {
       // and every piece of the Sunless Deep's armour (asked for 2026-11-26)
       A.data.cosmetics ??= { pieces: [], colors: [] };
       for (const [k, sl, id] of DEEP_PIECES) { const key = pieceKey(k, sl, id); if (!A.data.cosmetics.pieces.includes(key)) { A.data.cosmetics.pieces.push(key); added = true; } }
+      // and every node of all three skill trees (asked for 2026-12-04): the travel nodes two thirds Strength (health),
+      // a third Dexterity (stamina), the resistance ones split evenly over the four elements. Once (joeTree), so what he
+      // changes afterwards stays
+      if (!A.data.joeTree) {
+        A.data.tree ||= {}; A.data.treePick ||= {};
+        for (const kind of ['knight', 'rogue', 'mage']) {
+          const T = TREES[kind], ids = [...T.nodes.keys()].filter((id) => id !== 'start');
+          A.data.tree[kind] = ids;
+          const pick = (A.data.treePick[kind] = {});
+          const travel = ids.map((id) => T.nodes.get(id)).filter((n) => n.role === 'travel');
+          travel.filter((n) => !n.res).forEach((n, i) => { pick[n.id] = i % 3 === 2 ? 'dex' : 'str'; });
+          travel.filter((n) => n.res).forEach((n, i) => { pick[n.id] = RES_PICKS[i % RES_PICKS.length]; });
+        }
+        A.data.joeTree = 1; added = true;
+      }
       if (added) A.save();
     }
     // skins became outfits: every kill so far is an emerald, unlocked skins became pieces and colours
