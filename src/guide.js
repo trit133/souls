@@ -109,7 +109,7 @@ export const GUIDE = [
     body: (g) => {
       const k = (a) => (g.settings?.binds?.[a] || []).filter(Boolean).map(keyLabel).join(' / ') || '-';
       return `
-      <p>Runes go in the <b>three rune sockets</b> of a character's skill tree: buy a socket, click it, pick a rune. Forge them at the <b>workbench</b> (its Runes tab) from your materials; they sit in the stash's Runes tab, shared by every character and never used up.</p>
+      <p>Runes go in the <b>eight rune sockets</b> of a character's skill tree (four on the socket ring, four on the outer ring): buy a socket, click it, pick a rune. Forge them at the <b>workbench</b> (its Runes tab) from your materials; they sit in the stash's Runes tab, shared by every character and never used up.</p>
       <ul>
         <li><b>Roll</b> runes change your roll (never a cooldown). <b>Aura</b> runes work round you all the time. <b>Summon</b> runes call help with <b>${k('summon')}</b> (or the SUMMON button), on a cooldown. <b>Buff</b> runes are used with <b>${k('runebuff')}</b> (or RUNE), a set number of times a raid. <b>Utility</b> runes give health, stamina or a Second Wind.</li>
         <li>One rune of each type in a tree at a time. <b>Support</b> runes strengthen their type and can fill as many sockets as you like.</li>

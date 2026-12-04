@@ -1,4 +1,4 @@
-// Runes: socketed into a character's skill tree (its three rune sockets, skilltree.js) for an effect in every raid.
+// Runes: socketed into a character's skill tree (its eight rune sockets: four on the socket ring, four on the outer ring, skilltree.js) for an effect in every raid.
 // Five types: roll (changes the roll; never a cooldown), aura (always round you), summon (a key / a phone button,
 // on a cooldown), buff (a key / a button, a set number of times a raid), utility (base stats, an extra revive).
 // One rune of each type at a time in a tree; support runes (they strengthen one type) can go in as many sockets as

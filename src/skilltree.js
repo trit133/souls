@@ -386,9 +386,52 @@ export function generate(kind, log = () => {}) {
 // a tree loaded from treelayout.js (or generated if it's missing)
 function load(kind) {
   const saved = LAYOUT[kind];
-  if (!saved?.nodes) return generate(kind);
+  if (!saved?.nodes) return moreSockets(generate(kind));
   const nodes = new Map(saved.nodes.map((n) => [n.id, { ...n, give: { ...(n.give || {}) } }]));
-  return { kind, nodes, edges: saved.edges.map((e) => [...e]) };
+  return moreSockets({ kind, nodes, edges: saved.edges.map((e) => [...e]) });
+}
+
+// More rune sockets (2026-12-04), added on top of the saved layout so nobody's tree resets (every old node keeps its
+// id and place): a fourth socket on the socket ring (the ring node furthest round from the other three becomes one),
+// and a new outer ring right round the tree, two rings past its edge, with four sockets on it. The outer ring is
+// reached by four links in from the tree's outermost node in each quarter; its sockets sit halfway between them, so
+// each is a walk round the ring
+export const OUTER_SOCKETS = 4, OUTER_NODES = 40;
+function moreSockets(t) {
+  const all = [...t.nodes.values()], ang = (n) => Math.atan2(n.y, n.x);
+  const gap = (a, b) => { const d = Math.abs(a - b) % (Math.PI * 2); return Math.min(d, Math.PI * 2 - d); };
+  // the fourth socket on the socket ring
+  const socks = all.filter((n) => n.role === 'socket');
+  const ringTravel = all.filter((n) => n.socketRing && n.role === 'travel');
+  if (socks.length === 3 && ringTravel.length) {
+    const far = ringTravel.map((n) => [n, Math.min(...socks.map((q) => gap(ang(n), ang(q))))]).sort((a, b) => b[1] - a[1])[0][0];
+    far.role = 'socket'; far.give = {}; delete far.res;
+  }
+  // the outer ring
+  const R = Math.max(...all.map((n) => Math.hypot(n.x, n.y))) + 2 * RING, ring = Math.min(RINGS, Math.round(R / RING));
+  const ids = [];
+  for (let i = 0; i < OUTER_NODES; i++) {
+    const a = -Math.PI / 2 + (i / OUTER_NODES) * Math.PI * 2, id = `o-${i}`;
+    t.nodes.set(id, { id, ring, role: 'travel', outerRing: true, x: +(Math.cos(a) * R).toFixed(2), y: +(Math.sin(a) * R).toFixed(2), give: {} });
+    ids.push(id);
+  }
+  ids.forEach((id, i) => t.edges.push([id, ids[(i + 1) % OUTER_NODES]]));
+  // in from the outermost node of each quarter (round from straight up), to the ring node nearest it
+  const entries = [];
+  for (let q = 0; q < 4; q++) {
+    const mid = -Math.PI / 2 + q * Math.PI / 2;
+    const out = all.filter((n) => n.role !== 'start' && gap(ang(n), mid) <= Math.PI / 4).sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y))[0];
+    if (!out) continue;
+    const k = ((Math.round(((ang(out) + Math.PI / 2) / (Math.PI * 2)) * OUTER_NODES) % OUTER_NODES) + OUTER_NODES) % OUTER_NODES;
+    t.edges.push([out.id, ids[k]]); entries.push(k);
+  }
+  // the four sockets: halfway round the ring between one entry and the next
+  entries.sort((a, b) => a - b);
+  entries.forEach((k, j) => {
+    const next = entries[(j + 1) % entries.length] + (j + 1 === entries.length ? OUTER_NODES : 0);
+    const n = t.nodes.get(ids[Math.round((k + next) / 2) % OUTER_NODES]); n.role = 'socket';
+  });
+  return t;
 }
 // the gen script's copy of a node (what treelayout.js keeps)
 export const saveNode = (n) => Object.fromEntries(Object.entries(n).filter(([k, v]) => v !== undefined && v !== null && v !== false && !(k === 'give' && !Object.keys(v).length)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v]));
@@ -486,7 +529,7 @@ export const pickLabel = (n, p) => (n.res ? `${RES_NAME[p]} +${RES_PICK}%` : `${
 export function describe(n, pick = null) {
   if (n.role === 'start') return { name: 'Start', lines: ['Your path begins here.'] };
   if (n.evo) return { name: `Evolution · ${n.evo.name}`, lines: [n.evo.desc] };
-  if (n.role === 'socket') return { name: 'Rune Socket', lines: ['A socket for a rune: one of each type per tree, supports as many as you like. Runes are forged at the workbench.'] };
+  if (n.role === 'socket') return { name: 'Rune Socket', lines: ['A socket for a rune: one of each type per tree, supports as many as you like. Runes are forged at the workbench.', 'Eight in every tree: four on the socket ring, four on the outer ring.'] };
   if (n.soon) return { name: `Evolution · ${n.soon.name}`, lines: [n.soon.desc, 'Coming soon: its ability isn\'t in the game yet'] };
   if (isTravel(n) && n.res) return { name: 'Resistance Node', lines: pick ? [`+${RES_PICK}% ${pick} resistance`, 'Click to change the element'] : [`Pick an element: +${RES_PICK}% Fire, Frost, Bleed or Poison resistance`] };
   if (isTravel(n)) return { name: pick ? `Travel · ${TRAVEL_NAME[pick]}` : 'Travel Node', lines: pick ? [STATS[Object.keys(TRAVEL[pick])[0]].fmt(Object.values(TRAVEL[pick])[0]), 'Click to change the stat'] : ['Pick one: Strength (+30 health), Dexterity (+4 stamina) or Intelligence (+6 mana)'] };
