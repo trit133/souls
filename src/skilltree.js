@@ -420,9 +420,10 @@ const centrePrice = (k) => Math.round(8 * Math.pow(1.22, k)) * NUM;
 const centreCount = (tree, have) => { let k = 0; for (const id of have || []) { const n = tree.nodes.get(id); if (n && inCentre(n)) k++; } return k; };
 const outerCount = (tree, have) => { let m = 0; for (const id of have || []) { const n = tree.nodes.get(id); if (n && n.role !== 'start' && n.role !== 'evo' && !inCentre(n)) m++; } return m; };
 // The rings outside the centre (2026-12-04): each costs its ring's price, but never less than the next centre node
-// would (15% over it, 3% more each ring further out), and 1% more on top for every outer node you own: the outside
+// would (15% over it, 3% more each ring further out), and 0.5% of that more for every outer node you own (not
+// compounding: 85 owned is +42%; 2026-12-05, it was 1% compounding, 2.3x at 85): the outside
 // always costs more than the inside, however far into the centre you've gone, and climbs as you take more of it
-const OUTER_GROWTH = 1.01, OVER_CENTRE = 1.15, PER_RING = 0.03;
+const OUTER_GROWTH = 0.005, OVER_CENTRE = 1.15, PER_RING = 0.03;
 // the price of a node; `have` (what's owned) prices it against what you have
 export function nodeCost(n, have = null, tree = null) {
   if (n.role === 'start') return 0;
@@ -431,7 +432,7 @@ export function nodeCost(n, have = null, tree = null) {
   const k = t ? Math.max(0, centreCount(t, have) - (inCentre(n) ? mine : 0)) : 0;
   if (inCentre(n)) return centrePrice(k);
   const m = t ? Math.max(0, outerCount(t, have) - mine) : 0;
-  const c = Math.max(COST[Math.min(n.ring, COST.length - 1)], (centrePrice(k) / NUM) * (OVER_CENTRE + PER_RING * Math.max(0, n.ring - CENTRE - 1))) * Math.pow(OUTER_GROWTH, m);
+  const c = Math.max(COST[Math.min(n.ring, COST.length - 1)], (centrePrice(k) / NUM) * (OVER_CENTRE + PER_RING * Math.max(0, n.ring - CENTRE - 1))) * (1 + OUTER_GROWTH * m);
   // notables cost twice a small node of their ring, keystones three times
   return Math.round((n.role === 'socket' ? c * 1.5 : n.keystone ? c * 3 : n.notable ? c * 2 : c)) * NUM;
 }
