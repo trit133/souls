@@ -418,22 +418,28 @@ const COST = [0, 10, 10, 10, 10, 42, 56, 72, 90, 112, 128, 145, 165, 185, 205, 2
 // tree pushes you outward
 const centrePrice = (k) => Math.round(8 * Math.pow(1.22, k)) * NUM;
 const centreCount = (tree, have) => { let k = 0; for (const id of have || []) { const n = tree.nodes.get(id); if (n && inCentre(n)) k++; } return k; };
-// the price of a node; `have` (what's owned) prices centre nodes
+const outerCount = (tree, have) => { let m = 0; for (const id of have || []) { const n = tree.nodes.get(id); if (n && n.role !== 'start' && n.role !== 'evo' && !inCentre(n)) m++; } return m; };
+// The rings outside the centre (2026-12-04): each costs its ring's price, but never less than the next centre node
+// would (15% over it, 3% more each ring further out), and 1% more on top for every outer node you own: the outside
+// always costs more than the inside, however far into the centre you've gone, and climbs as you take more of it
+const OUTER_GROWTH = 1.01, OVER_CENTRE = 1.15, PER_RING = 0.03;
+// the price of a node; `have` (what's owned) prices it against what you have
 export function nodeCost(n, have = null, tree = null) {
   if (n.role === 'start') return 0;
   if (n.role === 'evo') return 150 * NUM;
-  if (inCentre(n)) {
-    const t = tree || Object.values(TREES).find((x) => x.nodes.get(n.id) === n), k = centreCount(t, have) - (have?.has(n.id) ? 1 : 0);
-    return centrePrice(Math.max(0, k));
-  }
-  const c = COST[Math.min(n.ring, COST.length - 1)];
+  const t = have ? tree || Object.values(TREES).find((x) => x.nodes.get(n.id) === n) : null, mine = have?.has(n.id) ? 1 : 0;
+  const k = t ? Math.max(0, centreCount(t, have) - (inCentre(n) ? mine : 0)) : 0;
+  if (inCentre(n)) return centrePrice(k);
+  const m = t ? Math.max(0, outerCount(t, have) - mine) : 0;
+  const c = Math.max(COST[Math.min(n.ring, COST.length - 1)], (centrePrice(k) / NUM) * (OVER_CENTRE + PER_RING * Math.max(0, n.ring - CENTRE - 1))) * Math.pow(OUTER_GROWTH, m);
   // notables cost twice a small node of their ring, keystones three times
   return Math.round((n.role === 'socket' ? c * 1.5 : n.keystone ? c * 3 : n.notable ? c * 2 : c)) * NUM;
 }
-// what removing `gone` from `have` gives back: each node at its price, the centre ones at the dearest prices paid
-export function refundOf(tree, have, gone) {
+// what removing `gone` from `have` gives back: what each node was bought for (paid: { id: gold }, kept since
+// 2026-12-04); one bought before that at its ring's price, the centre ones at the dearest centre prices
+export function refundOf(tree, have, gone, paid = null) {
   let sum = 0, cg = 0;
-  for (const id of gone) { const n = tree.nodes.get(id); if (!n) continue; if (inCentre(n)) cg++; else sum += nodeCost(n); }
+  for (const id of gone) { const n = tree.nodes.get(id); if (!n) continue; if (paid?.[id] != null) sum += paid[id]; else if (inCentre(n)) cg++; else sum += nodeCost(n); }
   const k = centreCount(tree, have);
   for (let i = 0; i < cg; i++) sum += centrePrice(k - 1 - i);
   return sum;
@@ -545,7 +551,7 @@ export function migrateTree(data) {
     for (const k of ['knight', 'rogue', 'mage']) { refund += (data.tree?.[k] || []).reduce((a, id) => a + COST_V7(id, k), 0); if (data.tree) data.tree[k] = []; }
     refund *= NUM;
     data.gold = (data.gold || 0) + refund;
-    delete data.treePick;
+    delete data.treePick; delete data.treePaid;
     data.treeV = TREE_VERSION;
     return refund;
   }
@@ -577,7 +583,7 @@ export function migrateTree(data) {
   const v = data.treeV >= 2 && data.treeV <= 6 ? data.treeV : 1;
   let refund = 0;
   for (const [kind, ids] of Object.entries(data.tree || {})) for (const id of ids) refund += costOld(v, kind, id);
-  data.tree = {};
+  data.tree = {}; delete data.treePaid;
   refund *= NUM; // old prices, in today's bigger gold
   data.gold = (data.gold || 0) + refund;
   data.treeV = TREE_VERSION;

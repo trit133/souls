@@ -251,9 +251,9 @@ export class TreeUI {
   confirmReset() {
     const d = this.data, gone = this.removal();
     if (!d || !gone.length) { this.resetting = false; this.render(); return; }
-    const refund = refundOf(this.tree, owned(d, this.kind), gone);
+    const refund = refundOf(this.tree, owned(d, this.kind), gone, d.treePaid?.[this.kind]);
     d.tree[this.kind] = (d.tree[this.kind] || []).filter((id) => !gone.includes(id));
-    for (const id of gone) delete d.treePick?.[this.kind]?.[id];
+    for (const id of gone) { delete d.treePick?.[this.kind]?.[id]; delete d.treePaid?.[this.kind]?.[id]; }
     d.gold += refund;
     this.game.accounts.save();
     this.game.audio.play('fog');
@@ -266,7 +266,7 @@ export class TreeUI {
   render() {
     const T = this.tree, have = this.data ? owned(this.data, this.kind) : new Set(['start']);
     const gone = this.resetting ? new Set(this.removal()) : new Set();
-    const refund = refundOf(T, have, gone), picks = this.picks;
+    const refund = refundOf(T, have, gone, this.data?.treePaid?.[this.kind]), picks = this.picks;
     $('tree-wrap').classList.toggle('resetting', this.resetting);
     $('tree-resetbar').classList.toggle('hidden', !this.resetting);
     $('tree-reset').textContent = this.resetting ? 'Resetting…' : 'Reset';
@@ -458,6 +458,7 @@ export class TreeUI {
     const have = owned(d, this.kind), cost = nodeCost(n, have, this.tree);
     if (have.has(id) || !canTake(this.tree, have, id) || d.gold < cost) return;
     d.gold -= cost;
+    ((d.treePaid ??= {})[this.kind] ??= {})[id] = cost; // (what it's refunded at)
     d.tree = d.tree || {};
     (d.tree[this.kind] = d.tree[this.kind] || []).push(id);
     // a travel node starts as Strength (or Fire); its pick opens straight away
