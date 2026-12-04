@@ -42,7 +42,7 @@ import { Multiplayer } from './mp.js';
 import { PartyTab } from './partytab.js';
 import { Pings } from './pings.js';
 import { rng } from './world.js';
-import { MINI_GOLD, BOSS_GOLD, FINAL_GOLD, KILL_BONUS, extraEnemyShare, killGold, partyShare, GOLD_RATE, REGION_GOLD } from './progress.js';
+import { MINI_GOLD, BOSS_GOLD, FINAL_GOLD, KILL_AREA, extraEnemyShare, killGold, partyShare, GOLD_RATE, REGION_GOLD } from './progress.js';
 const FULL_CLEAR_EMERALDS = 5; // for killing everything in a dungeon
 import { wornOutfit, migrateCosmetics, cosmetics, tickOutfitColors } from './outfits.js';
 import { treeStats, migrateUpgrades, migrateTree, TREE_VERSION, TREES } from './skilltree.js';
@@ -271,7 +271,7 @@ class Game {
       const area = AREAS[layout.raid];
       this.run = { raid: area.id, night: !!layout.night, minis: [area.boss] };
       this.act = 0;
-      GOLD_RATE.k = REGION_GOLD[area.region] || 1; GOLD_RATE.kill = KILL_BONUS[area.region] || 1; // (a deeper region pays more: progress.js)
+      GOLD_RATE.k = REGION_GOLD[area.region] || 1; GOLD_RATE.kill = KILL_AREA[area.id] || 0; // (a deeper region pays more: progress.js)
       // a region's last area: the approach and its master's arena, everything as hard as the last act of the old run
       if (area.kind === 'final') { this.act = 3; return this.buildLevel(area.chain || ['bastion', 'throne'], seed, players); }
       return this.buildLevel({ dungeon: new City(seed, area, players) }, seed, players);
@@ -282,7 +282,7 @@ class Game {
       this.run = { minis, night: layout === 'night' };
       return this.buildAct(0);
     }
-    this.run = null; this.act = 0; this.night = false; GOLD_RATE.k = 1; GOLD_RATE.kill = 1;
+    this.run = null; this.act = 0; this.night = false; GOLD_RATE.k = 1; GOLD_RATE.kill = 0;
     this.buildLevel(layout, seed, players);
   }
 
