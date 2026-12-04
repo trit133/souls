@@ -87,6 +87,8 @@ Object.assign(AREAS, {
 export const missingGems = (A, data) => (A.needs || []).filter((g) => !data?.gems?.[g]);
 export const regionDone = (A, data) => !A?.after || !!data?.raids?.[A.after] || !!data?.regionKeys?.[A.region]; // (regionKeys: opened by hand, joeandre)
 export const areaOpen = (A, data) => !!A?.open && !missingGems(A, data).length && regionDone(A, data);
+// how many times the account has beaten a region's master (its final area's boss): 0-3 (more counts as 3)
+export const masterKills = (data, region) => { const F = Object.values(AREAS).find((A) => A.region === region && A.kind === 'final'); return Math.min(3, (F && data?.raids?.[F.id]) || 0); };
 
 // map positions are 0..1 across the world map (regions) and across a region's own map (areas)
 export const REGIONS = [

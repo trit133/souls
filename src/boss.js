@@ -208,7 +208,47 @@ export class Boss extends Actor {
     return w[0][0];
   }
 
+  // a region's master come back stronger (main.js buildLevel: the account has beaten him before). M: MASTER_VERSION's
+  // multipliers. Version 2 glows: molten seams over some of his armour; version 3 burns: more of it lit and hotter,
+  // embers coming off him and a ring of fire at his feet. His name gets the numeral
+  setVersion(v, M) {
+    if (v < 2) return;
+    this.version = v;
+    this.maxHp = this.hp = Math.round(this.maxHp * M.hp);
+    this.dmgScale *= M.dmg; this.spdScale *= M.spd; this.atkScale *= M.spd;
+    const num = v === 2 ? 'II' : 'III', i = this.name.indexOf(',');
+    this.name = i > 0 ? `${this.name.slice(0, i)} ${num}${this.name.slice(i)}` : `${this.name} ${num}`;
+    const col = v === 2 ? 0xff7a1a : 0xff3a14, every = v === 2 ? 5 : 3;
+    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+    const meshes = [];
+    this.rig.root.traverse((o) => { if (o.isMesh && o !== this.rig.shadow && o.geometry && !o.material?.transparent) meshes.push(o); });
+    // the bigger pieces (armour, not buckles), every 5th (version 2) or every 3rd (version 3)
+    const big = meshes.filter((o) => { o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius > 0.07; });
+    this.vGlow = { mat, shells: [], v };
+    big.forEach((o, k) => {
+      if (k % every) return;
+      const shell = new THREE.Mesh(o.geometry, mat); shell.scale.setScalar(1.08); shell.userData.noMerge = true;
+      o.add(shell); this.vGlow.shells.push(shell);
+    });
+    if (v === 3) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.4, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; this.rig.root.add(ring); this.vGlow.ring = ring;
+    }
+  }
+  // the glow breathes; the third version throws off embers
+  versionFx(dt) {
+    const G = this.vGlow; if (!G || !this.alive) return;
+    const t = this.game.time;
+    G.mat.opacity = (G.v === 2 ? 0.35 : 0.5) + Math.sin(t * (G.v === 2 ? 3 : 5)) * 0.15;
+    if (G.ring) { G.ring.material.opacity = 0.3 + Math.sin(t * 4) * 0.1; G.ring.rotation.z += dt * 0.8; }
+    if (G.v === 3 && Math.random() < dt * 40) {
+      const s = this.rig.root.scale.y;
+      this.game.fx.add.spawn({ x: this.pos.x + (Math.random() - 0.5) * 1.2 * s, y: (this.pos.y || 0) + Math.random() * 2.2 * s, z: this.pos.z + (Math.random() - 0.5) * 1.2 * s, vy: 1.6, life: 0.8, size: 0.16, size1: 0.02, r: 1, g: 0.35, b: 0.1 });
+    }
+  }
+
   update(dt) {
+    this.versionFx(dt);
     if (this.puppet) return this.puppetUpdate(dt, 'greatsword');
     this.t += dt;
     this.iceFx();

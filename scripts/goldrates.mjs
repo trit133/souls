@@ -14,7 +14,7 @@ const out = await page.evaluate(() => {
   const drops = []; const pay = g.bossPayout.bind(g); g.bossPayout = (enc, net) => { const r = pay(enc, net); drops.push(r.drop); return r; };
   // each region's final boss, walked up to and killed
   const master = (area) => {
-    drops.length = 0;
+    drops.length = 0; g.accounts.data.raids = {}; // (never beaten: his first version)
     g.start('knight'); g.buildRun({ raid: area }, 99, 1); const p = g.player; p.hp = p.maxHp = 1e9;
     for (const e of g.enemies) e.die(); run(30);
     const enc = g.encounters.find((e) => e.kind === 'boss'); p.pos.set(enc.arena.x, 0, enc.arena.z + enc.arena.r - 3); p.setState('move'); g.lastGood = null; run(120);
@@ -28,7 +28,7 @@ const out = await page.evaluate(() => {
 const kills = await page.evaluate(() => {
   const g = game, o = {};
   for (const area of ['r1a1', 'r1a2', 'r2a1', 'r2a2', 'r2a3']) {
-    g.start('knight'); g.buildRun({ raid: area }, 7, 1);
+    g.accounts.data.raids = {}; g.start('knight'); g.buildRun({ raid: area }, 7, 1); // (no master beaten yet: the base rate)
     const e = [...g.enemies, ...g.reserves].find((x) => x.alive && !x.elite && !x.heavy && !x.effigy && !x.T.noGold && !x.T.still);
     const d = g.accounts.data, before = d.gold || 0; d.gold = before;
     e.die(); o[area] = (d.gold || 0) - before;

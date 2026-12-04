@@ -14,7 +14,7 @@ import { Dungeon, mix } from './dungeon.js';
 import { City } from './city.js';
 import './sump.js'; import './spire.js'; import './ward.js'; import './cut.js'; import './hill.js'; // (the areas' maps: Ashfall Ward, the Drained Cut, the Spire's hill) // (the deeper areas' own maps, registered on City.MAPS)
 import './lanternhold.js'; import './wormways.js'; import './glasshallow.js'; // (the Sunless Deep's maps register themselves too: City.MAPS)
-import { AREAS, areaOpen } from './regions.js';
+import { AREAS, areaOpen, masterKills } from './regions.js';
 import { needsPick, showPick } from './regionbuffs.js';
 import { armorFx } from './deeparmory.js';
 import { DeepWeapons } from './deepweapons.js';
@@ -42,7 +42,7 @@ import { Multiplayer } from './mp.js';
 import { PartyTab } from './partytab.js';
 import { Pings } from './pings.js';
 import { rng } from './world.js';
-import { MINI_GOLD, BOSS_GOLD, FINAL_GOLD, KILL_AREA, extraEnemyShare, killGold, partyShare, GOLD_RATE, REGION_GOLD } from './progress.js';
+import { MINI_GOLD, BOSS_GOLD, FINAL_GOLD, KILL_AREA, MASTER_TIER, MASTER_VERSION, extraEnemyShare, killGold, partyShare, GOLD_RATE, REGION_GOLD } from './progress.js';
 const FULL_CLEAR_EMERALDS = 5; // for killing everything in a dungeon
 import { wornOutfit, migrateCosmetics, cosmetics, tickOutfitColors } from './outfits.js';
 import { treeStats, migrateUpgrades, migrateTree, TREE_VERSION, TREES } from './skilltree.js';
@@ -188,7 +188,8 @@ class Game {
     if (this.training || q.has('training')) return ['training']; // the Sanctum's training arena (modules.js TRAINING_ARENA)
     if (q.has('chain')) return pickLayout();
     if (q.has('dungeon')) return night ? 'night' : 'dungeon';
-    return { raid: areaOpen(AREAS[this.raidArea], this.accounts.data) ? this.raidArea : 'r1a1', night }; // (an area you don't have the gems for: the first)
+    const raid = areaOpen(AREAS[this.raidArea], this.accounts.data) ? this.raidArea : 'r1a1'; // (an area you don't have the gems for: the first)
+    return { raid, night, mt: masterKills(this.accounts.data, AREAS[raid].region) }; // (mt: the master tier, the host's for a party) // (an area you don't have the gems for: the first)
   }
 
   // Night Raid unlocks (for the whole account) once you beat the second mini boss of a run
@@ -269,9 +270,11 @@ class Game {
     if (layout?.raid) {
       // a raid: one hand-built area, its shrines and its boss (city.js)
       const area = AREAS[layout.raid];
-      this.run = { raid: area.id, night: !!layout.night, minis: [area.boss] };
+      // how many times this account (the host's, in a party: it comes with the layout) has beaten the region's master
+      const mt = Math.min(3, layout.mt ?? masterKills(this.accounts.data, area.region));
+      this.run = { raid: area.id, night: !!layout.night, minis: [area.boss], mt, final: area.kind === 'final' };
       this.act = 0;
-      GOLD_RATE.k = REGION_GOLD[area.region] || 1; GOLD_RATE.kill = KILL_AREA[area.id] || 0; // (a deeper region pays more: progress.js)
+      GOLD_RATE.k = REGION_GOLD[area.region] || 1; GOLD_RATE.kill = KILL_AREA[area.id] || 0; GOLD_RATE.m = MASTER_TIER.gold[mt]; // (a deeper region pays more, and more again once its master falls: progress.js)
       // a region's last area: the approach and its master's arena, everything as hard as the last act of the old run
       if (area.kind === 'final') { this.act = 3; return this.buildLevel(area.chain || ['bastion', 'throne'], seed, players); }
       return this.buildLevel({ dungeon: new City(seed, area, players) }, seed, players);
@@ -282,7 +285,7 @@ class Game {
       this.run = { minis, night: layout === 'night' };
       return this.buildAct(0);
     }
-    this.run = null; this.act = 0; this.night = false; GOLD_RATE.k = 1; GOLD_RATE.kill = 0;
+    this.run = null; this.act = 0; this.night = false; GOLD_RATE.k = 1; GOLD_RATE.kill = 0; GOLD_RATE.m = 1;
     this.buildLevel(layout, seed, players);
   }
 
@@ -331,7 +334,15 @@ class Game {
       if (this.night) { enc.boss.maxHp = enc.boss.hp = Math.round(enc.boss.maxHp * NIGHT.hp); enc.boss.dmgScale *= NIGHT.dmg; } // bosses too, at night
       return enc.boss;
     });
+    // the region's master tier: its enemies stronger, and its master himself in his second or third version
+    const mt = this.run?.raid ? this.run.mt || 0 : 0;
+    if (mt) for (const e of all) if (!e.effigy) {
+      e.maxHp = e.hp = Math.round(e.maxHp * MASTER_TIER.hp[mt]); e.dmgScale *= MASTER_TIER.dmg[mt];
+      e.spdScale *= MASTER_TIER.spd[mt]; e.atkScale *= MASTER_TIER.spd[mt];
+    }
     this.boss = this.encounters.find((e) => e.kind === 'boss')?.boss || null;
+    this.masterV = 1;
+    if (this.run?.final && this.boss) { this.masterV = 1 + Math.min(2, mt); this.boss.setVersion(this.masterV, MASTER_VERSION[this.masterV]); }
     // stable ids shared by every device in a party; guests' copies are host-driven puppets
     this.netMap = {};
     const puppet = this.mp?.active && !this.mp.isHost;
@@ -345,6 +356,7 @@ class Game {
     for (const e of all) e.def = e.effigy ? { armor: 0, res: {}, crit: 0, critDmg: 0 } : rollDefenses(dr, { type: e.type, elite: !!e.elite, tier: e.tier });
     for (const e of all) if (e.armorMul) e.def.armor = Math.round(e.def.armor * e.armorMul);
     for (const b of this.bosses) b.def = rollDefenses(dr, { boss: b.cfg.id, tier: b.tier });
+    if (this.masterV > 1) { const D = this.boss.def, k = MASTER_VERSION[this.masterV].def; D.armor = Math.min(60, Math.round(Math.max(D.armor, 10) * k)); /* (a master with none starts from 10) */ for (const el of Object.keys(D.res || {})) D.res[el] = Math.round(D.res[el] * k); } // (a stronger version: its defences too)
     this.tokens = 0;
     this.resetEncounters();
     this.seals.setup(this.world);
@@ -1380,7 +1392,7 @@ class Game {
     // a boss pays everyone in the party its full drop (double at night)
     let drop;
     if (net && this.isGuest) drop = net.drop || 0;
-    else if (enc.kind !== 'mini' && FINAL_GOLD[this.run?.raid]) { drop = FINAL_GOLD[this.run.raid] * (this.night ? 2 : 1); this.addRunGold(drop, enc.boss); } // (its own drop, not scaled by the region's rate)
+    else if (enc.kind !== 'mini' && FINAL_GOLD[this.run?.raid]) { drop = FINAL_GOLD[this.run.raid] * MASTER_VERSION[this.masterV || 1].gold * (this.night ? 2 : 1); this.addRunGold(drop, enc.boss); } // (its own drop, not scaled by the region's rate)
     else { drop = Math.round((enc.kind === 'mini' ? MINI_GOLD[section] : BOSS_GOLD) * (this.night ? 2 : 1) * GOLD_RATE.k); this.addRunGold(drop, enc.boss); }
     this.bankNow(drop, 'boss' + this.encounters.indexOf(enc));
     return { drop, bonus: 0 };
@@ -1432,6 +1444,8 @@ class Game {
     if (this.accounts.data) {
       const st = this.accounts.data.stats;
       if (this.run?.raid) { const d = this.accounts.data; d.raids = d.raids || {}; d.raids[this.run.raid] = (d.raids[this.run.raid] || 0) + 1; } // (the region's master: its pin gets its tick)
+      // a region's master comes back stronger next time (to his third version), and his region pays more
+      if (this.run?.final) { const who = enc.boss.name.split(',')[0].replace(/ I+$/, '').toUpperCase(); setTimeout(() => this.ui.toast(this.masterV < 3 ? `${who} WILL RETURN STRONGER · HIS REGION PAYS MORE` : `${who} FALLS AT HIS STRONGEST`, 4), 3000); }
       // Varek's five unique runes, one of each type (runes.js), the first time he falls
       // the Kilnfather's five, the first time he falls
       if (this.accounts.user && enc.boss?.cfg?.id === 'kilnfather' && KILN_RUNES.some((id) => !ownsRune(this.accounts.data, id))) {

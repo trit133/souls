@@ -13,8 +13,14 @@ export const REGION_GOLD = { r1: 1, r2: 1.3, r3: 1.7, r4: 2.2, r5: 2.8 };
 // an area whose kills pay their own: a regular enemy's gold there (a brute twice it, an elite three times), rising
 // area by area through the Sunless Deep
 export const KILL_AREA = { r2a1: 60, r2a2: 75, r2a3: 90, r2f: 110 };
-export const GOLD_RATE = { k: 1, kill: 0 }; // (kill: the current area's own regular kill, 0 for none)
-export const killGold = (e) => (e.effigy || e.T?.noGold ? 0 : Math.round((GOLD_RATE.kill || KILL_GOLD[Math.min(3, e.tier || 0)] * GOLD_RATE.k) * (e.elite ? 3 : e.heavy ? 2 : 1)));
+export const GOLD_RATE = { k: 1, kill: 0, m: 1 }; // (kill: the current area's own regular kill, 0 for none; m: the master tier's)
+// a region's master (its final boss) comes back stronger each time he's beaten, up to a third version; how many times
+// the account has beaten him (0-3, the host's in a party) makes the whole region harder and better paid:
+//   enemies' health, damage and speed, and what a kill pays (chests with it)
+export const MASTER_TIER = { gold: [1, 1.2, 1.35, 1.5], hp: [1, 1.15, 1.3, 1.5], dmg: [1, 1.15, 1.3, 1.5], spd: [1, 1.05, 1.1, 1.15] };
+//   and the master himself, by version (1-3): damage, speed, health and defence, and what he drops (times his first)
+export const MASTER_VERSION = [null, { dmg: 1, spd: 1, hp: 1, def: 1, gold: 1 }, { dmg: 1.5, spd: 1.2, hp: 2, def: 2, gold: 2 }, { dmg: 1.7, spd: 1.3, hp: 2.5, def: 2.5, gold: 3 }];
+export const killGold = (e) => (e.effigy || e.T?.noGold ? 0 : Math.round((GOLD_RATE.kill || KILL_GOLD[Math.min(3, e.tier || 0)] * GOLD_RATE.k) * (e.elite ? 3 : e.heavy ? 2 : 1) * GOLD_RATE.m));
 // In a party every kill pays everyone a share: a party fights 30% / 60% more enemies, so clearing an area leaves each
 // player about what they'd earn clearing it alone (2 players 87% each, 3 players 77%)
 export const partyShare = (players) => 1 / (1 + extraEnemyShare(players));
