@@ -457,9 +457,10 @@ export const isTravel = (n) => n?.role === 'travel';
 export const inCentre = (n) => n.role !== 'start' && n.ring <= CENTRE;
 // prices by ring: a little more each ring out, the most at the edge
 const COST = [0, 10, 10, 10, 10, 42, 56, 72, 90, 112, 128, 145, 165, 185, 205, 230, 285, 310, 340, 370, 410, 450, 500];
-// the centre (rings 1-4): each centre node you own makes the next one 22% dearer (the first few are cheap), so the
-// tree pushes you outward
-const centrePrice = (k) => Math.round(8 * Math.pow(1.22, k)) * NUM;
+// the centre (rings 1-4): each centre node you own makes the next one 10% dearer (the first few are cheap), so the
+// tree pushes you outward (2026-12-05: it was 22%, which shot every price up far faster than outer nodes do)
+export const CENTRE_GROWTH = 1.1;
+const centrePrice = (k) => Math.round(8 * Math.pow(CENTRE_GROWTH, k)) * NUM;
 const centreCount = (tree, have) => { let k = 0; for (const id of have || []) { const n = tree.nodes.get(id); if (n && inCentre(n)) k++; } return k; };
 const outerCount = (tree, have) => { let m = 0; for (const id of have || []) { const n = tree.nodes.get(id); if (n && n.role !== 'start' && n.role !== 'evo' && !inCentre(n)) m++; } return m; };
 // The rings outside the centre (2026-12-04): each costs its ring's price, but never less than the next centre node
