@@ -19,7 +19,9 @@ const spots = await page.evaluate((area) => {
   const add = (name, x, z, o = {}) => out.push({ name, x, z, ...o });
   add('camp', D.startAt.x, D.startAt.z - 3);
   const lane = [...D.open].map((e) => e).find((e) => e.startsWith('h')); if (lane) { const [i, j] = lane.slice(1).split(',').map(Number); add('lane', -48 + i * 16 + 8, -48 + j * 16); }
-  const house = D.buildings.find((x) => x.kind === 'house' && !x.ruin && !x.yard); add('house', house.cx, house.cz);
+  const house = D.buildings.find((x) => x.kind === 'house' && !x.ruin && !x.yard); if (house) add('house', house.cx, house.cz);
+  const tun = D.buildings.find((x) => x.kind === 'tunnel'); if (tun) add('tunnel', tun.cx, tun.z1 + 3);
+  for (const k of ['station', 'pumphall', 'sluice']) { const x = D.buildings.find((y) => y.kind === k); if (x) add(k, x.cx, x.cz + 3); }
   const ruin = D.buildings.find((x) => x.ruin); if (ruin) add('ruin', ruin.cx, ruin.cz);
   const yard = D.buildings.find((x) => x.yard); if (yard) add('yard', yard.cx, yard.cz + 2);
   const sq = D.blocks.find((B) => B.type === 'plaza' && !D.shrineSites.includes(B.key)); if (sq) add('square', sq.cx, sq.cz + 3);

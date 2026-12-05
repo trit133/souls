@@ -12,7 +12,7 @@ import { WeaponFx } from './weaponfx.js';
 import { World } from './world.js';
 import { Dungeon, mix } from './dungeon.js';
 import { City } from './city.js';
-import './sump.js'; import './spire.js'; import './ward.js'; import './cut.js'; import './hill.js'; // (the areas' maps: Ashfall Ward, the Drained Cut, the Spire's hill) // (the deeper areas' own maps, registered on City.MAPS)
+import './sump.js'; import './spire.js'; import './ward.js'; import './cut.js'; import './hill.js'; import './procmaps.js'; // (the areas' maps: Ashfall Ward, the Drained Cut, the Spire's hill) // (the deeper areas' own maps, registered on City.MAPS)
 import './lanternhold.js'; import './wormways.js'; import './glasshallow.js'; // (the Sunless Deep's maps register themselves too: City.MAPS)
 import { AREAS, areaOpen, masterKills } from './regions.js';
 import { needsPick, showPick } from './regionbuffs.js';

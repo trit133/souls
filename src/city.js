@@ -413,7 +413,11 @@ export class City {
   // somewhere free inside a building (m: room to keep round it), off its doorways and its stair
   freeIn(w, b) {
     const r = w.rand;
-    const free = (x, z, m = 1.2) => inside(b, x, z, -T - m) && !w.blocked(x, z, 0.9) && !(b.stair && Math.hypot(x - b.stair.x, z - b.stair.z) < 2.8) && !b.doors.some((d) => this.doorPos(b, d).some((p) => Math.hypot(p.x - x, p.z - z) < 2.6));
+    // (and never against the doorway through a dividing wall, either side of it: the room beyond would be shut off)
+    const P = b.part, pa0 = P ? (P.axis === 'x' ? b.x0 : b.z0) + T : 0, pa1 = P ? (P.axis === 'x' ? b.x1 : b.z1) - T : 0, pc = pa0 + (pa1 - pa0) * (P?.t ?? 0);
+    const pd = P ? (P.axis === 'x' ? { x: pc, z: P.at } : { x: P.at, z: pc }) : null;
+    const free = (x, z, m = 1.2) => inside(b, x, z, -T - m) && !w.blocked(x, z, 0.9) && !(b.stair && Math.hypot(x - b.stair.x, z - b.stair.z) < 2.8) && !b.doors.some((d) => this.doorPos(b, d).some((p) => Math.hypot(p.x - x, p.z - z) < 2.6))
+      && !(pd && Math.hypot(pd.x - x, pd.z - z) < 3.4 + m);
     const spot = (m) => { for (let t = 0; t < 30; t++) { const x = b.x0 + r() * (b.x1 - b.x0), z = b.z0 + r() * (b.z1 - b.z0); if (free(x, z, m)) return { x, z }; } return null; };
     return { free, spot };
   }
