@@ -11,7 +11,7 @@ import { genAshfall, genSump } from './procgen.js';
 const { vh } = GRID;
 
 // ---------- the dressing both share (each prop at ground level: lifted onto the ground after, settle) ----------
-function dressCommon(map, w, p) {
+export function dressCommon(map, w, p) {
   const M = w.mats, F = (o) => w.flora.push(o);
   map.at(w, p.x, p.z);
   switch (p.kind) {

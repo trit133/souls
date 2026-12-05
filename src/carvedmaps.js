@@ -11,7 +11,11 @@ import * as THREE from 'three';
 import { City, GRID } from './city.js';
 import { WARD } from './ward.js';
 import { CUT } from './cut.js';
-import { ProcWard, ProcSump } from './procmaps.js';
+import { ProcWard, ProcSump, dressCommon } from './procmaps.js';
+import { Hill, HILL } from './hill.js';
+import { Lanternhold, LANTERNHOLD } from './lanternhold.js';
+import { Wormways, WORMWAYS } from './wormways.js';
+import { Glasshallow, GLASSHALLOW } from './glasshallow.js';
 import { carve, cellX, GRID_N as N, GRID_O as O } from './mapgraph.js';
 import { candles, bones, corpse, crows, cart } from './decor.js';
 
@@ -20,7 +24,26 @@ export const RECIPE = {
   ward: { shapes: ['winding', 'ring', 'fork', 'horseshoe'], width: { road: 7.5, lane: 5, causeway: 4 }, amp: 7, houses: [18, 26], houseSize: [7, 11], ruin: 0.5,
     bossKinds: [['works', 'works', 8, 18, 13], ['barracks', 'barracks', 5, 15, 12], ['chapel', 'chapel', 9, 18, 12]], squares: ['market', 'plaza', 'cemetery', 'garden'], houseKind: () => undefined },
   sump: { shapes: ['islands', 'ring', 'twin'], width: { road: 6.5, lane: 5, causeway: 4.5 }, amp: 5, houses: [10, 15], houseSize: [6, 10], ruin: 1,
-    bossKinds: [['station', 'station', 7, 22, 11], ['cathedral', 'pumphall', 9, 17, 15], ['sluice', 'sluice', 7, 20, 12]], squares: ['allot', 'turntable', 'cutmid', 'basin'], houseKind: (G) => (G.chance(0.35) ? 'shed' : 'shanty') },
+    bossKinds: [['station', 'station', 7, 22, 11], ['cathedral', 'pumphall', 9, 17, 15], ['sluice', 'sluice', 7, 20, 12]], squares: ['allot', 'turntable', 'cutmid', 'basin'], houseKind: (G) => (G.chance(0.35) ? 'shed' : 'shanty'),
+    sink: { shapes: ['ring', 'twin'], kinds: ['road'], depth: 2.4 } }, // (the ring's road and the twin lanes sunk 2.4 m into trenches: mapgraph.js)
+  // Saint Orsk's Spire: a pilgrim road climbing the hill, in switchbacks or by two roads from a fork; only the church's
+  // buildings, chapels and cells and charnel houses on the bends
+  spire: { shapes: ['switchback', 'pilgrim'], width: { road: 6.5, lane: 4.5, ramp: 6 }, amp: 5, houses: [9, 14], houseSize: [7, 10], ruin: 0.25,
+    bossKinds: [['augury', 'augury', 7, 12, 11], ['nave', 'nave', 12, 18, 13], ['foundry', 'foundry', 8, 17, 12]], squares: ['pilgrim', 'garth', 'well', 'heights'],
+    houseKind: (G) => G.pick(['chapelet', 'chapelet', 'cells', 'reliquary', 'ossuary', 'hostel', 'scriptorium']) },
+  // Lanternhold: ledges stepping down the main shaft, or a road round and down the shaft's wall about its black pit
+  lantern: { shapes: ['ledges', 'descent'], width: { road: 6.5, lane: 4.5, ramp: 6 }, amp: 4, houses: [13, 19], houseSize: [6, 10], ruin: 0.2,
+    bossKinds: [['winding', 'winding', 8, 17, 12], ['chapel', 'lampchapel', 8, 15, 13], ['hall', 'hall', 7, 17, 12]], squares: ['landing', 'market', 'workings', 'pit'],
+    houseKind: (G) => (G.chance(0.3) ? 'shed' : undefined) },
+  // the Wormways: caverns joined by narrow bored tunnels that rise and fall, or one long gallery and its branches;
+  // hardly a building: the tunnel-folk's shacks and the borers' cast shells
+  worm: { shapes: ['warren', 'warren', 'winding'], width: { road: 5, lane: 4.2, tunnel: 4.4 }, amp: 8, houses: [4, 7], houseSize: [6, 9], ruin: 0.3,
+    bossKinds: [['spiral', 'spiral', 7, 14, 12], ['grind', 'grind', 6, 12, 12], ['nest', 'nest', 6, 15, 13]], squares: ['farm', 'graveyard', 'junction', 'deep'],
+    houseKind: (G) => (G.chance(0.5) ? 'shack' : 'shell') },
+  // Glasshallow: terraces round the black lake, or islands of glass in it; the Glass-Wrights' few houses
+  glass: { shapes: ['lakering', 'lakering', 'islands'], width: { road: 6.5, lane: 5, ramp: 6, causeway: 4.5 }, amp: 5, houses: [4, 7], houseSize: [7, 10], ruin: 0.15,
+    bossKinds: [['hallm', 'hallm', 8, 15, 13], ['lens', 'lens', 11, 18, 13], ['veinaltar', 'veinaltar', 7, 15, 12]], squares: ['lakeside', 'gardens', 'terrace', 'vein'],
+    houseKind: () => 'house' },
 };
 
 // the carved layout as the city's plan (ward.js plan reads it): a big building's dividing wall well off its middle,
@@ -28,7 +51,7 @@ export const RECIPE = {
 function toPlan(Cv, base, seed) {
   const buildings = Cv.buildings.map((b) => {
     let part;
-    if (b.key[0] !== 'h' && b.kind !== 'chapel' && b.kind !== 'pumphall') {
+    if (!b.house && b.kind !== 'chapel' && b.kind !== 'pumphall') {
       const along = b.x1 - b.x0 >= b.z1 - b.z0;
       part = along ? { axis: 'z', at: Math.round(b.x0 + (b.x1 - b.x0) * 0.75), t: 0.3, w: 3 } : { axis: 'x', at: Math.round(b.z0 + (b.z1 - b.z0) * 0.75), t: 0.3, w: 3 };
       for (const d of b.doors) { const across = part.axis === 'z' ? d[0] === 'n' || d[0] === 's' : d[0] === 'w' || d[0] === 'e'; if (across) d[1] = Math.min(d[1], 0.5); }
@@ -39,21 +62,49 @@ function toPlan(Cv, base, seed) {
 }
 
 // ---------- what both build: the outside's heights, its paint and dressing, props on the ground ----------
-const Carved = (Base, key) => class extends Base {
+const Carved = (Base, key, basePlan, salt) => class extends Base {
   plan() {
-    this.Cv = carve((this.seed * 7 + (key === 'ward' ? 0xa5f4 : 0x50b1)) >>> 0, RECIPE[key]);
-    this.L = toPlan(this.Cv, key === 'ward' ? WARD : CUT, (this.seed * 13 + 0x5eed) >>> 0);
+    this.Cv = carve((this.seed * 7 + salt) >>> 0, RECIPE[key]);
+    this.L = toPlan(this.Cv, basePlan, (this.seed * 13 + 0x5eed) >>> 0);
     Base.prototype.__proto__.plan.call(this); // (ward.js: the free plan, from L)
   }
   streets() { return this.Cv.streets; }
 
   // each cell's height: the ground (sunk where a trench runs), or the outside
+  // (outside that's water, or a sheer drop, lies below the ground beside it: this.wet, with a solid over each run of it
+  // so nobody walks or falls in: water())
   heights() {
-    const Cv = this.Cv, h = new Array(N * N);
-    for (let k = 0; k < N * N; k++) { const i = k % N, j = (k - i) / N; h[k] = Cv.walk[k] ? this.groundH(k, i, j) : this.outsideH(k, cellX(i), cellX(j)); }
+    const Cv = this.Cv, h = new Array(N * N); this.wet = new Uint8Array(N * N);
+    for (let k = 0; k < N * N; k++) {
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j);
+      if (Cv.walk[k]) h[k] = this.groundH(k, i, j);
+      else if (this.isWet?.(k, x, z)) { this.wet[k] = 1; h[k] = +(Cv.near[k] - this.wetDepth).toFixed(2); }
+      else h[k] = this.outsideH(k, x, z);
+    }
     return h;
   }
-  groundH() { return 0; }
+  groundH(k) { return this.Cv.hgt ? +this.Cv.hgt[k].toFixed(2) : 0; }
+  get wetDepth() { return 0.9; }
+  // the wet: a solid over each run of it along a row; on top, the water's surface 0.3 m under the bank (none over a
+  // sheer drop: wetMat null)
+  water(w) {
+    const Cv = this.Cv, mat = this.wetMat;
+    for (let j = 0; j < N; j++) {
+      let a = -1;
+      for (let i = 0; i <= N; i++) {
+        const k = j * N + i, wet = i < N && this.wet[k];
+        if (wet && a < 0) a = i;
+        if (!wet && a >= 0) {
+          const x0 = O + a, x1 = O + i, z0 = O + j;
+          w.solids.push({ x0, x1, z0, z1: z0 + 1 });
+          if (mat) { this.at(w, (x0 + x1) / 2, z0 + 0.5); w.box(x1 - x0 + 0.02, 0.04, 1.02, mat, (x0 + x1) / 2, this.wetDepth - 0.3, z0 + 0.5); }
+          a = -1;
+        }
+      }
+    }
+  }
+  // small things about the open ground, and anything the area's dressing doesn't know (procmaps.js)
+  dressProp(w, p) { if (dressCommon(this, w, p)) return; this.dressSquare?.(w, p); }
 
   laneWalls(w) {
     const T = w.terrain, Cv = this.Cv;
@@ -80,7 +131,7 @@ const Carved = (Base, key) => class extends Base {
   dressGround(w) {
     const Cv = this.Cv, R = Cv.rand;
     // the squares' own (procmaps.js), then the set pieces in the free clearings
-    for (const [key, q] of Object.entries(Cv.squares)) this.dressProp(w, { kind: this.squareKind(key), x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 });
+    for (const [key, q] of Object.entries(Cv.squares)) this.dressProp(w, { kind: this.squareKind ? this.squareKind(key) : key, x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 });
     const pieces = this.setPieces, free = this.freeStops();
     free.forEach((p, n) => this.setPiece(w, pieces[n % pieces.length], p.x, p.z, R));
     // small things about the open ground
@@ -93,7 +144,8 @@ const Carved = (Base, key) => class extends Base {
 };
 
 // ======================= ASHFALL WARD =======================
-export class CarvedWard extends Carved(ProcWard, 'ward') {
+export class CarvedWard extends Carved(ProcWard, 'ward', WARD, 0xa5f4) {
+  dressProp(w, p) { ProcWard.prototype.dressProp.call(this, w, p); }
   get edgeLook() { return 'brick'; }
   get setPieces() { return ['gallows', 'pyre', 'well', 'wreck']; }
   get scatter() { return [['corpse', 4], ['crows', 5], ['bones', 6], ['sacks', 5], ['blood', 6], ['stake', 3], ['puddle', 8], ['bush', 6]]; }
@@ -156,7 +208,8 @@ export class CarvedWard extends Carved(ProcWard, 'ward') {
 }
 
 // ======================= THE SUMP LINES =======================
-export class CarvedSump extends Carved(ProcSump, 'sump') {
+export class CarvedSump extends Carved(ProcSump, 'sump', CUT, 0x50b1) {
+  dressProp(w, p) { ProcSump.prototype.dressProp.call(this, w, p); }
   get edgeLook() { return 'earth'; }
   get setPieces() { return ['pumpwreck', 'carriage', 'pipestack']; }
   get scatter() { return [['corpse', 4], ['crows', 5], ['bones', 6], ['crate', 6], ['rock', 8], ['bush', 10], ['deadtree', 4]]; }
@@ -169,24 +222,6 @@ export class CarvedSump extends Carved(ProcSump, 'sump') {
     return false;
   }
   outsideH(k, x, z) { if (this.isWater(k, x, z)) return -0.8; return +(1.3 + 1.2 * (this.Cv.noise(x * 2, z * 2) * 0.5 + 0.5) + Math.min(this.Cv.dist[k], 6) * 0.2).toFixed(2); }
-  // the ring's road and the twin lanes sunk into trenches 2.4 m down, sloping up into each clearing and away from
-  // every building (6 m ramps)
-  heights() {
-    const Cv = this.Cv, sunkShape = Cv.shape === 'ring' || Cv.shape === 'twin';
-    if (sunkShape) {
-      const sunk = new Uint8Array(N * N), ci = (v) => Math.floor(v - O);
-      for (const p of Cv.paths) if (p.kind === 'road') for (const q of p.pts) for (let j = ci(q.z - q.w / 2); j <= ci(q.z + q.w / 2); j++) for (let i = ci(q.x - q.w / 2); i <= ci(q.x + q.w / 2); i++) if (i >= 0 && j >= 0 && i < N && j < N && Math.hypot(cellX(i) - q.x, cellX(j) - q.z) <= q.w / 2) sunk[j * N + i] = 1;
-      for (const s of [...Cv.stops, ...Cv.nodes]) for (let j = ci(s.z - s.r); j <= ci(s.z + s.r); j++) for (let i = ci(s.x - s.r); i <= ci(s.x + s.r); i++) if (i >= 0 && j >= 0 && i < N && j < N && Math.hypot(cellX(i) - s.x, cellX(j) - s.z) <= s.r * 0.95) sunk[j * N + i] = 0;
-      for (let k = 0; k < N * N; k++) if (Cv.bld[k]) { const i = k % N, j = (k - i) / N; for (let b = j - 3; b <= j + 3; b++) for (let a = i - 3; a <= i + 3; a++) if (a >= 0 && b >= 0 && a < N && b < N) sunk[b * N + a] = 0; }
-      // how far each sunk cell is (over the ground) from ground that isn't
-      const d = new Float32Array(N * N).fill(99), q = [];
-      for (let k = 0; k < N * N; k++) if (Cv.walk[k] && !sunk[k]) { d[k] = 0; q.push(k); }
-      for (let h = 0; h < q.length; h++) { const k = q[h], i = k % N, j = (k - i) / N; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= N || b >= N) continue; const m = b * N + a; if (Cv.walk[m] && d[m] > d[k] + 1) { d[m] = d[k] + 1; q.push(m); } } }
-      this.sunkD = d;
-    } else this.sunkD = null;
-    return super.heights();
-  }
-  groundH(k) { return this.sunkD ? -2.4 * Math.min(1, this.sunkD[k] / 6) : 0; }
   // the water: still green, a cell of it you can't walk into (a solid), lying in its hollow
   water(w) {
     const Cv = this.Cv, mat = (this.toxic ||= new THREE.MeshLambertMaterial({ color: 0x16301a, emissive: 0x0e3a18, transparent: true, opacity: 0.9, flatShading: true }));
@@ -208,7 +243,7 @@ export class CarvedSump extends Carved(ProcSump, 'sump') {
   paintGround(w) {
     const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
     P('grass', -50, 50, -50, 50, { amount: 0.7, edge: 3 });
-    for (const p of Cv.paths) for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc(this.sunkD && p.kind === 'road' ? 'cobble' : 'dirt', q.x, q.z, q.w / 2, { edge: 0.8, amount: 0.8 }); }
+    for (const p of Cv.paths) for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc(this.Cv.hgt && p.kind === 'road' ? 'cobble' : 'dirt', q.x, q.z, q.w / 2, { edge: 0.8, amount: 0.8 }); }
     for (const s of Cv.stops) Cc('dirt', s.x, s.z, s.r * 0.7, { edge: 2, amount: 0.6 });
     const sq = this.L.squareAt;
     for (const k of Object.keys(sq)) P(k === 'allot' ? 'dirt' : 'flag', ...sq[k], { edge: 0.8 });
@@ -248,6 +283,281 @@ export class CarvedSump extends Carved(ProcSump, 'sump') {
     }
   }
 }
+
+// ---------- shared dressing for the new four ----------
+// a market stall under its awning (fallen: half down)
+function stall(map, w, x, z, wood, cloth, fallen) {
+  map.at(w, x, z);
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const part = (W, H, D, m, px, py, pz, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), m); o.position.set(px, py, pz); o.rotation.z = rz; g.add(o); };
+  for (const [px, pz] of [[-1.2, -0.7], [1.2, -0.7], [-1.2, 0.7], [1.2, 0.7]]) part(0.12, 2.2, 0.12, wood, px, 1.1, pz, fallen && px > 0 ? 0.5 : 0);
+  part(2.8, 0.1, 1.9, cloth, fallen ? 0.4 : 0, fallen ? 1.6 : 2.25, 0, fallen ? -0.45 : 0); part(2.4, 0.8, 0.6, wood, 0, 0.4, 0.4);
+  w.add(g); w.solids.push({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.9, z1: z + 0.9 });
+}
+function wellAt(map, w, x, z, stone, wood) {
+  map.at(w, x, z);
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; w.box(0.7, 0.8, 0.35, stone, x + Math.cos(a) * 1.1, 0.4, z + Math.sin(a) * 1.1, -a); }
+  for (const s of [-1, 1]) w.box(0.14, 2.0, 0.14, wood, x + s * 1.2, 1.0, z); w.box(2.6, 0.14, 0.14, wood, x, 2.0, z); w.ob(x, z, 1.5);
+}
+// lamps along the roads, at their edges (for the Deep: they're the light)
+function roadLamps(map, w, every, put) {
+  const Cv = map.Cv;
+  for (const p of Cv.paths) for (let k = 4; k < p.pts.length - 4; k += every) {
+    const a = p.pts[k], b = p.pts[k + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, side = k % (every * 2) < every ? 1 : -1;
+    const x = a.x - (dz / L) * side * (a.w / 2 - 0.7), z = a.z + (dx / L) * side * (a.w / 2 - 0.7);
+    if (map.openAt(x, z, 0.6)) put(x, z);
+  }
+}
+
+// ======================= SAINT ORSK'S SPIRE =======================
+// the pilgrim road up the hill: pale crags either side, cut back in terraces; graves on every slope, pines and
+// briars, a saint in a niche here and there; at the top the nave
+export class CarvedSpire extends Carved(Hill, 'spire', HILL, 0x5711a) {
+  get edgeLook() { return 'pale'; }
+  get setPieces() { return ['graveyard', 'bellframe', 'pilgrims', 'saint']; }
+  get scatter() { return [['bones', 4], ['crows', 4], ['blood', 3], ['bush', 8], ['puddle', 3]]; }
+  outsideH(k, x, z) { const Cv = this.Cv; return +(Cv.near[k] + 2.6 + 1.8 * (Cv.noise(x * 3, z * 3) * 0.5 + 0.5) + Math.min(Cv.dist[k] - 1, 6) * 0.4).toFixed(2); }
+  // (no augurs on bell towers: the towers are gone; they're in the squares and the clearings like everyone else)
+  populate(w) { Object.getPrototypeOf(Hill.prototype).populate.call(this, w); }
+  paintGround(w) {
+    const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
+    P('grass', -50, 50, -50, 50, { amount: 0.7, edge: 3 });
+    for (const p of Cv.paths) for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc(p.kind === 'road' ? 'cobble' : 'dirt', q.x, q.z, q.w / 2 - 0.4, { edge: 0.8, amount: 0.8 }); }
+    for (const s2 of Cv.stops) Cc('cobble', s2.x, s2.z, s2.r * 0.75, { edge: 1.5, amount: 0.55 });
+    for (const [k, q] of Object.entries(this.L.squareAt)) P(k === 'garth' ? 'grass' : k === 'well' ? 'dirt' : 'flag', ...q, { edge: 0.8 });
+    for (const b of this.buildings) P('flag', b.x0 + 0.2, b.x1 - 0.2, b.z0 + 0.2, b.z1 - 0.2, { edge: 0.05 });
+  }
+  dressOutside(w) {
+    const Cv = this.Cv, K = this.K, F = (o) => w.flora.push(o);
+    for (let k = 0; k < N * N; k++) {
+      const d = Cv.dist[k]; if (d < 1 || d > 8) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j), q = vh(x, z, 41);
+      this.at(w, x, z);
+      if (q < 0.05 && d >= 2) { F({ kind: 'tree', x, z, s: 0.8 + vh(x, z, 2) * 0.5, dead: vh(z, x, 3) < 0.35 }); F({ kind: 'leaves', x, z, r: 2, n: 30 }); }
+      else if (q < 0.1) F({ kind: 'bush', x, z, n: 3 + Math.floor(vh(x, z, 4) * 3) });
+      else if (q < 0.17 && d <= 3) { const tall = vh(x, z, 5) < 0.3, m = w.box(tall ? 0.5 : 0.7, tall ? 1.4 : 0.85, 0.18, K.paleDk, x, tall ? 0.7 : 0.42, z); m.rotation.z = (vh(x, z, 6) - 0.5) * 0.5; m.rotation.y = vh(z, x, 7) * 3; } // (graves down every slope)
+      else if (q < 0.22) w.rock(x, z, 0.4 + vh(x, z, 8) * 0.6, vh(x, z, 9) < 0.5);
+      else if (q > 0.992 && d >= 2) { w.box(1.2, 0.4, 1.2, K.paleDk, x, 0.2, z); w.box(0.6, 2.2, 0.5, K.pale, x, 1.5, z); w.box(1.0, 0.25, 0.35, K.pale, x, 2.4, z); } // a weathered saint
+    }
+  }
+  dressGround(w) {
+    super.dressGround(w);
+    // braziers and candles along the pilgrim road
+    roadLamps(this, w, 14, (x, z) => { this.at(w, x, z); if (vh(x, z) < 0.5) w.brazier(x, z, { light: true }); else candles(w, x, z, 4); });
+  }
+  dressSquare(w, p) {
+    const K = this.K, S = this.S, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, F = (o) => w.flora.push(o);
+    if (p.kind === 'pilgrim') { for (const [x, s2] of [[p.x0 + 2, 1], [p.x1 - 2, -1]]) { this.at(w, x, p.z0 + 2); w.tent(x, p.z0 + 2, s2, 0.8); } this.at(w, cx, p.z1 - 1.5); w.brazier(cx + 3, p.z1 - 1.5, { light: true }); candles(w, cx - 3, p.z1 - 1.5, 4); }
+    else if (p.kind === 'garth') { for (const [x, z] of [[p.x0 + 1.5, p.z0 + 1.5], [p.x1 - 1.5, p.z1 - 1.5]]) { F({ kind: 'tree', x, z, s: 1 }); F({ kind: 'leaves', x, z, r: 3, n: 60 }); } for (const [x, z] of [[p.x1 - 1, p.z0 + 1], [p.x0 + 1, p.z1 - 1]]) F({ kind: 'bush', x, z, n: 4 }); }
+    else if (p.kind === 'well') wellAt(this, w, p.x0 + 2.5, cz, K.pale, K.timber);
+    else if (p.kind === 'heights') { this.at(w, p.x0 + 2.4, cz); w.box(2.4, 0.6, 2.4, K.paleDk, p.x0 + 2.4, 0.3, cz); w.box(0.9, 2.6, 0.7, K.pale, p.x0 + 2.4, 1.9, cz); w.ob(p.x0 + 2.4, cz, 1.5); candles(w, p.x0 + 3.8, cz + 1, 5); }
+    void S;
+  }
+  setPiece(w, kind, x, z, R) {
+    const K = this.K, M = w.mats;
+    this.at(w, x, z);
+    if (kind === 'graveyard') { // rows of graves round a mausoleum
+      w.box(3.6, 3.2, 3, K.pale, x, 1.6, z); w.box(4, 0.4, 3.4, K.paleDk, x, 3.4, z); w.box(1.2, 2, 0.2, M.logDark, x, 1, z + 1.55); w.solids.push({ x0: x - 1.8, x1: x + 1.8, z0: z - 1.5, z1: z + 1.5 });
+      for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28, d = 4 + (k % 2) * 1.6, gx = x + Math.cos(a) * d, gz = z + Math.sin(a) * d; if (!this.openAt(gx, gz, 0.6)) continue; this.at(w, gx, gz); const m = w.box(0.6, 0.9, 0.16, K.paleDk, gx, 0.45, gz); m.rotation.y = -a + Math.PI / 2; m.rotation.z = (R() - 0.5) * 0.3; w.ob(gx, gz, 0.35); }
+      crows(w, x, z + 3, 4);
+    } else if (kind === 'bellframe') { // a fallen bell in its broken frame
+      for (const s2 of [-1, 1]) w.box(0.35, 4, 0.35, K.timber, x + s2 * 1.8, 2, z); w.box(4, 0.35, 0.35, K.timber, x, 4, z);
+      const b = w.cyl(0.9, 1.2, 1.6, K.bronze, x + 0.6, 0.6, z + 1.2, 10); b.rotation.z = 1.2; w.solids.push({ x0: x - 2, x1: x + 2, z0: z - 0.4, z1: z + 2.2 });
+    } else if (kind === 'pilgrims') { // the dead of a pilgrim band where they fell, a cart, a burnt-out fire
+      cart(w, x - 2, z, R() * 6); for (let k = 0; k < 3; k++) corpse(w, x + (R() - 0.5) * 5, z + (R() - 0.5) * 5, R() * 6);
+      w.box(1.4, 0.06, 1.4, M.ash, x + 2, 0.03, z + 1); bones(w, x + 1, z - 2);
+    } else { // a saint on a plinth, candles in rows before him
+      w.box(2.6, 0.7, 2.6, K.paleDk, x, 0.35, z); w.box(1.0, 3, 0.8, K.pale, x, 2.2, z); w.box(1.6, 0.3, 0.5, K.gold, x, 3.2, z); w.ob(x, z, 1.6);
+      candles(w, x - 1.5, z + 2, 6); candles(w, x + 1.5, z + 2, 6); w.lights.push({ x, y: 1.2, z: z + 2, color: 0xffb060, power: 3, range: 6, src: {} });
+    }
+  }
+}
+
+// ======================= LANTERNHOLD =======================
+// ledges down the shaft, the rock wall black above each one; timber shacks along them, lamps on every road, the
+// glowing caps on the rock; down the descent, the pit's black drop in the middle (railed off: you can't fall)
+export class CarvedLantern extends Carved(Lanternhold, 'lantern', LANTERNHOLD, 0x1a7e4) {
+  get edgeLook() { return 'basalt'; }
+  get setPieces() { return ['orepile', 'scaffold', 'lanterntree', 'rails']; }
+  get scatter() { return [['crate', 6], ['sacks', 5], ['bones', 3], ['rock', 6], ['puddle', 4]]; }
+  isWet(k, x, z) { const c = this.Cv.core; return this.Cv.shape === 'descent' && c && ((x - c.x) / c.rx) ** 2 + ((z - c.z) / c.rz) ** 2 < 1.25; }
+  get wetDepth() { return 9; }
+  get wetMat() { return null; } // (the pit: a black drop, no bottom to see)
+  outsideH(k, x, z) { const Cv = this.Cv; return +(Cv.near[k] + 3.4 + 2 * (Cv.noise(x * 3, z * 3) * 0.5 + 0.5) + Math.min(Cv.dist[k] - 1, 6) * 0.45).toFixed(2); }
+  paintGround(w) {
+    const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
+    P('gravel', -50, 50, -50, 50, { amount: 0.8, edge: 3 });
+    for (const p of Cv.paths) for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc(p.kind === 'ramp' ? 'boards' : 'rock', q.x, q.z, q.w / 2 - 0.4, { edge: 0.8, amount: 0.7 }); }
+    for (const s2 of Cv.stops) Cc('boards', s2.x, s2.z, s2.r * 0.55, { edge: 1.5, amount: 0.5 });
+    for (const q of Object.values(this.L.squareAt)) P('boards', ...q, { edge: 0.6, amount: 0.8 });
+    for (const b of this.buildings) P('boards', b.x0 + 0.2, b.x1 - 0.2, b.z0 + 0.2, b.z1 - 0.2, { edge: 0.05 });
+  }
+  dressOutside(w) {
+    const Cv = this.Cv, F = (o) => w.flora.push(o);
+    for (let k = 0; k < N * N; k++) {
+      const d = Cv.dist[k]; if (d < 1 || d > 5 || this.wet[k]) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j), q = vh(x, z, 51);
+      this.at(w, x, z);
+      if (q < 0.035 && d <= 2) F({ kind: 'shroom', x, z, color: vh(x, z, 2) < 0.6 ? 'teal' : 'amber', n: 5 + Math.floor(vh(x, z, 3) * 4), r: 0.7, light: vh(x, z, 4) < 0.2 });
+      else if (q < 0.045) F({ kind: 'crystal', x, z, color: vh(x, z, 5) < 0.5 ? 'cyan' : 'violet', n: 4, r: 0.5 });
+      else if (q < 0.1) w.rock(x, z, 0.4 + vh(x, z, 6) * 0.6, true);
+    }
+    // the pit's lip: a timber rail round it, now and then a winch post
+    for (let k = 0; k < N * N; k++) { if (!this.wet[k] || Cv.dist[k] !== 1 || vh(k, 7) > 0.35) continue; const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j); this.at(w, x, z); w.box(0.16, 1.1, 0.16, this.K.timber, x, 0.55, z); }
+  }
+  dressGround(w) {
+    super.dressGround(w);
+    roadLamps(this, w, 10, (x, z) => { this.at(w, x, z); this.lampPost(w, x, z); });
+  }
+  dressSquare(w, p) {
+    const K = this.K, S = this.S, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2;
+    if (p.kind === 'landing') { this.at(w, cx, p.z0 + 2); for (const s2 of [-1, 1]) w.box(0.4, 6, 0.4, K.timberDk, cx + s2 * 2, 3, p.z0 + 2); w.box(4.6, 0.4, 0.4, K.timberDk, cx, 6, p.z0 + 2); w.box(2.6, 2.4, 2.6, K.iron, cx, 1.2, p.z0 + 2); w.solids.push({ x0: cx - 2.3, x1: cx + 2.3, z0: p.z0 + 0.6, z1: p.z0 + 3.4 }); }
+    else if (p.kind === 'market') { for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) stall(this, w, sx < 0 ? p.x0 + 2.6 : p.x1 - 2.6, sz < 0 ? p.z0 + 2 : p.z1 - 2, K.plank, sx * sz < 0 ? K.awning : K.awning2, vh(sx, sz) < 0.3); }
+    else if (p.kind === 'workings') { for (let k = 0; k < 3; k++) { const x = p.x0 + 2 + k * 3, z = p.z1 - 2; this.at(w, x, z); w.rock(x, z, 1.1, true); w.rock(x + 0.6, z - 0.5, 0.7, false); } this.at(w, p.x1 - 2, p.z0 + 2); w.crate(p.x1 - 2, p.z0 + 2, 0.8); }
+    else if (p.kind === 'pit') wellAt(this, w, p.x0 + 2.5, cz, K.stone, K.timber);
+    void S;
+  }
+  setPiece(w, kind, x, z, R) {
+    const K = this.K, M = w.mats, F = (o) => w.flora.push(o);
+    this.at(w, x, z);
+    if (kind === 'orepile') { for (let k = 0; k < 6; k++) w.rock(x + (R() - 0.5) * 3, z + (R() - 0.5) * 3, 0.7 + R() * 0.6, R() < 0.5); F({ kind: 'crystal', x: x + 1.5, z: z - 1, color: 'cyan', n: 3, r: 0.4 }); w.ob(x, z, 2); }
+    else if (kind === 'scaffold') { // a timber scaffold up the rock, a hoist on top
+      for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) w.box(0.2, 5, 0.2, K.timber, x + dx, 2.5, z + dz);
+      for (const y of [1.6, 3.2, 4.8]) w.box(3.4, 0.15, 3.4, K.plankDk, x, y, z);
+      w.box(0.15, 2, 0.15, K.rope, x, 4, z + 1); w.box(0.6, 0.5, 0.6, K.rust, x, 2.8, z + 1); w.solids.push({ x0: x - 1.7, x1: x + 1.7, z0: z - 1.7, z1: z + 1.7 });
+    } else if (kind === 'lanterntree') { // a dead tree hung with lanterns
+      F({ kind: 'tree', x, z, s: 1.2, dead: true });
+      for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28, lx = x + Math.cos(a) * 1.4, lz = z + Math.sin(a) * 1.4; w.box(0.2, 0.28, 0.2, K.lamp, lx, 2.6 + (k % 2) * 0.6, lz); }
+      w.lights.push({ x, y: 3, z, color: 0xffc060, power: 6, range: 9, src: {} }); w.ob(x, z, 0.8);
+    } else { // a run of cart rails and a tipped cart
+      const a = R() * 3.1; for (let k = -3; k <= 3; k++) { const px = x + Math.sin(a) * k * 0.9, pz = z + Math.cos(a) * k * 0.9; this.at(w, px, pz); w.box(1.5, 0.08, 0.22, M.logDark, px, 0.04, pz, a + Math.PI / 2); }
+      this.at(w, x, z); const m = w.box(1.2, 0.7, 1.6, K.rust, x + 1.2, 0.35, z, a); m.rotation.z = 1.2; for (let k = 0; k < 4; k++) w.rock(x + 2 + R(), z + R() - 0.5, 0.3, true);
+    }
+  }
+}
+
+// ======================= THE WORMWAYS =======================
+// narrow bored tunnels between caverns, the rock close over you, the floor rising and falling; glowing caps along the
+// walls, the borers' bones, egg-sacs in the dark
+export class CarvedWorm extends Carved(Wormways, 'worm', WORMWAYS, 0x3077a) {
+  get edgeLook() { return 'earth'; }
+  get setPieces() { return ['carcass', 'fungusbed', 'eggs', 'bonepile']; }
+  get scatter() { return [['bones', 8], ['crows', 2], ['rock', 8], ['puddle', 6], ['corpse', 3]]; }
+  outsideH(k, x, z) { const Cv = this.Cv; return +(Cv.near[k] + 4.2 + 2.4 * (Cv.noise(x * 3, z * 3) * 0.5 + 0.5) + Math.min(Cv.dist[k] - 1, 6) * 0.5).toFixed(2); }
+  paintGround(w) {
+    const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
+    P('rock', -50, 50, -50, 50, { amount: 0.8, edge: 3 });
+    for (const p of Cv.paths) for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('gravel', q.x, q.z, q.w / 2 - 0.3, { edge: 0.8, amount: 0.75 }); }
+    for (const s2 of Cv.stops) Cc('moss', s2.x, s2.z, s2.r * 0.6, { edge: 2, amount: 0.6 });
+    for (const q of Object.values(this.L.squareAt)) P('moss', ...q, { edge: 1, amount: 0.7 });
+  }
+  dressOutside(w) {
+    const Cv = this.Cv, K = this.K, F = (o) => w.flora.push(o);
+    for (let k = 0; k < N * N; k++) {
+      const d = Cv.dist[k]; if (d < 1 || d > 4) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j), q = vh(x, z, 61);
+      this.at(w, x, z);
+      if (q < 0.06 && d <= 2) F({ kind: 'shroom', x, z, color: vh(x, z, 2) < 0.75 ? 'teal' : 'amber', n: 4 + Math.floor(vh(x, z, 3) * 5), r: 0.6 + vh(x, z, 4) * 0.5, light: vh(x, z, 5) < 0.12, power: 2 });
+      else if (q < 0.1) w.rock(x, z, 0.4 + vh(x, z, 6) * 0.5, true);
+      else if (q < 0.115 && d <= 2) { const m = w.box(0.25, 0.25, 2.4, K.flesh, x, 0.3, z, vh(x, z, 7) * 3); m.rotation.x = 0.4; } // (a root, or something like one)
+    }
+  }
+  dressGround(w) {
+    super.dressGround(w);
+    roadLamps(this, w, 16, (x, z) => { this.at(w, x, z); w.torch(x, z, 0x6ae0c8, false); });
+  }
+  dressSquare(w, p) {
+    const K = this.K, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, F = (o) => w.flora.push(o);
+    if (p.kind === 'farm') { for (let x = p.x0 + 1.5; x < p.x1 - 1; x += 3) for (const z of [p.z0 + 1.5, p.z1 - 1.5]) F({ kind: 'shroom', x, z, color: vh(x, z) < 0.3 ? 'amber' : 'teal', n: 7, r: 0.8, s: 1.2, light: vh(x, z, 2) < 0.3 }); }
+    else if (p.kind === 'graveyard') { for (let k = 0; k < 5; k++) { const x = p.x0 + 1.5 + k * ((p.x1 - p.x0 - 3) / 4); this.at(w, x, p.z0 + 1.5); const m = w.box(0.3, 2.2, 0.3, K.bone || K.stone, x, 1.0, p.z0 + 1.5); m.rotation.x = 0.5; } }
+    else if (p.kind === 'junction') { this.at(w, cx, p.z0 + 1.2); w.box(0.2, 2.6, 0.2, K.timber, cx, 1.3, p.z0 + 1.2); for (const [y, a] of [[2.2, 0.4], [1.8, -0.6]]) w.box(1.4, 0.3, 0.06, K.timber, cx + 0.5, y, p.z0 + 1.2, a); }
+    else if (p.kind === 'deep') { this.at(w, cx, cz); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; w.rock(cx + Math.cos(a) * (p.x1 - p.x0) * 0.42, cz + Math.sin(a) * (p.z1 - p.z0) * 0.42, 0.6, true); } }
+  }
+  setPiece(w, kind, x, z, R) {
+    const K = this.K, F = (o) => w.flora.push(o);
+    this.at(w, x, z);
+    if (kind === 'carcass') { // a borer's carcass: a ribcage of great arcs, the drill-head fallen beside it
+      const a = R() * 3.1, bone = K.bone || K.stone;
+      for (let k = -3; k <= 3; k++) { const px = x + Math.sin(a) * k * 1.1, pz = z + Math.cos(a) * k * 1.1; const r = new THREE.Mesh(new THREE.TorusGeometry(1.8 - Math.abs(k) * 0.15, 0.14, 4, 10, Math.PI), bone); r.position.set(px, 0, pz); r.rotation.y = a + Math.PI / 2; w.add(r); }
+      const h = w.cyl(0.2, 1.1, 2, K.iron, x + Math.cos(a) * 5, 0.9, z - Math.sin(a) * 5, 8); h.rotation.z = Math.PI / 2; w.solids.push({ x0: x - 2, x1: x + 2, z0: z - 2, z1: z + 2 });
+    } else if (kind === 'fungusbed') { for (let k = 0; k < 6; k++) F({ kind: 'shroom', x: x + (R() - 0.5) * 6, z: z + (R() - 0.5) * 6, color: R() < 0.7 ? 'teal' : 'amber', n: 8, r: 1, s: 1.4, light: k < 2, power: 3 }); }
+    else if (kind === 'eggs') { // a clutch of pale egg-sacs, glistening
+      const egg = new THREE.MeshLambertMaterial({ color: 0xc8c0a0, emissive: 0x1a1a10, flatShading: true });
+      for (let k = 0; k < 9; k++) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.4 + R() * 0.3, 6, 5), egg); e.position.set(x + (R() - 0.5) * 3, 0.4, z + (R() - 0.5) * 3); e.scale.y = 1.4; w.add(e); }
+      w.ob(x, z, 1.8); w.lights.push({ x, y: 1, z, color: 0x9ae0a0, power: 2, range: 5, src: {} });
+    } else { for (let k = 0; k < 8; k++) bones(w, x + (R() - 0.5) * 4, z + (R() - 0.5) * 4); w.rock(x, z, 0.9, true); }
+  }
+}
+
+// ======================= GLASSHALLOW =======================
+// terraces of black glass round the still black lake, or islands of it out in the water; crystal everywhere, pillars
+// of it standing in the clearings (the Prism Lancers bank their beams off them: world.prisms)
+export class CarvedGlass extends Carved(Glasshallow, 'glass', GLASSHALLOW, 0x61a55) {
+  get edgeLook() { return 'basalt'; }
+  get setPieces() { return ['grove', 'mirrors', 'cairn']; }
+  get scatter() { return [['bones', 3], ['rock', 5], ['puddle', 2]]; }
+  isWet(k, x, z) { const Cv = this.Cv; if (Cv.shape === 'islands') return Cv.dist[k] <= 10; const c = Cv.core; return !!c && ((x - c.x) / c.rx) ** 2 + ((z - c.z) / c.rz) ** 2 < 1.3; }
+  // the lake: black, a deep violet in it, still as glass; shards of crystal floating here and there catch the light
+  get wetMat() { return (this.lakeMat ||= new THREE.MeshPhongMaterial({ color: 0x0e0a1c, emissive: 0x120a2a, specular: 0xb090ff, shininess: 120, flatShading: true })); }
+  water(w) {
+    super.water(w);
+    const glint = (this.glintMat ||= new THREE.MeshBasicMaterial({ color: 0xc8b0ff }));
+    for (let k = 0; k < N * N; k += 13) {
+      if (!this.wet[k] || vh(k, 81) > 0.06) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j);
+      this.at(w, x, z); const m = w.box(0.25 + vh(x, z) * 0.3, 0.05, 0.12, glint, x, this.wetDepth - 0.26, z, vh(z, x) * 3); void m;
+    }
+  }
+  outsideH(k, x, z) { const Cv = this.Cv; return +(Cv.near[k] + 3 + 2 * (Cv.noise(x * 3, z * 3) * 0.5 + 0.5) + Math.min(Cv.dist[k] - 1, 6) * 0.35).toFixed(2); }
+  paintGround(w) {
+    const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
+    P('gravel', -50, 50, -50, 50, { amount: 0.8, edge: 3 });
+    for (const p of Cv.paths) for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('crystal', q.x, q.z, q.w / 2 - 0.5, { edge: 0.8, amount: 0.5 }); }
+    for (const q of Object.values(this.L.squareAt)) P('crystal', ...q, { edge: 0.8, amount: 0.7 });
+    for (const b of this.buildings) P('crystal', b.x0 + 0.2, b.x1 - 0.2, b.z0 + 0.2, b.z1 - 0.2, { edge: 0.05 });
+  }
+  dressOutside(w) {
+    const Cv = this.Cv, F = (o) => w.flora.push(o);
+    for (let k = 0; k < N * N; k++) {
+      const d = Cv.dist[k]; if (d < 1 || d > 6 || this.wet[k]) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j), q = vh(x, z, 71);
+      this.at(w, x, z);
+      if (q < 0.07) F({ kind: 'crystal', x, z, color: vh(x, z, 2) < 0.5 ? 'violet' : 'cyan', n: 4 + Math.floor(vh(x, z, 3) * 5), r: 0.6 + vh(x, z, 4) * 0.6, s: 1 + vh(x, z, 5) * 1.6, light: vh(x, z, 6) < 0.08 });
+      else if (q < 0.12) w.rock(x, z, 0.5 + vh(x, z, 7) * 0.5, true);
+    }
+  }
+  dressGround(w) {
+    super.dressGround(w);
+    // the pillars: tall crystal standing free in the clearings
+    const Cv = this.Cv, R = Cv.rand, F = (o) => w.flora.push(o);
+    for (const p of Cv.stops) for (let k = 0, t = 0; k < 2 && t < 20; t++) {
+      const a = R() * 6.28, d = p.r * (0.45 + R() * 0.35), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
+      if (!this.openAt(x, z, 2.2)) continue;
+      F({ kind: 'crystal', x, z, color: R() < 0.5 ? 'violet' : 'cyan', n: 6, r: 0.5, s: 1.8, block: true, power: 4 }); w.prisms.push({ x, z }); k++;
+    }
+  }
+  dressSquare(w, p) {
+    const K = this.K, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, F = (o) => w.flora.push(o);
+    if (p.kind === 'lakeside') { for (const x of [p.x0 + 1, p.x1 - 1]) { this.at(w, x, p.z0 + 1); w.box(0.2, 2.4, 0.2, K.silver, x, 1.2, p.z0 + 1); w.box(0.3, 0.3, 0.3, K.glowViolet, x, 2.5, p.z0 + 1); w.lights.push({ x, y: 2.4, z: p.z0 + 1, color: 0xb090ff, power: 3, range: 7, src: {} }); } }
+    else if (p.kind === 'gardens') { for (const [x, z] of [[p.x0 + 1.5, p.z0 + 1.5], [p.x1 - 1.5, p.z0 + 1.5], [p.x0 + 1.5, p.z1 - 1.5], [p.x1 - 1.5, p.z1 - 1.5]]) F({ kind: 'crystal', x, z, color: 'cyan', n: 5, r: 0.6, s: 1.2 }); }
+    else if (p.kind === 'terrace') { for (let x = p.x0 + 0.5; x <= p.x1 - 0.5; x += 2) { this.at(w, x, p.z0 + 0.4); w.box(0.3, 1, 0.3, K.pale, x, 0.5, p.z0 + 0.4); } }
+    else if (p.kind === 'vein') { for (let k = 0; k < 6; k++) F({ kind: 'crystal', x: p.x0 + 1 + k * ((p.x1 - p.x0 - 2) / 5), z: p.z1 - 1, color: 'violet', n: 4, r: 0.5, light: k % 3 === 0 }); }
+    void cx; void cz;
+  }
+  setPiece(w, kind, x, z, R) {
+    const K = this.K, F = (o) => w.flora.push(o);
+    this.at(w, x, z);
+    if (kind === 'grove') { for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28, px = x + Math.cos(a) * 2.6, pz = z + Math.sin(a) * 2.6; F({ kind: 'crystal', x: px, z: pz, color: k % 2 ? 'violet' : 'cyan', n: 6, r: 0.5, s: 2.2, block: true, light: k === 0 }); w.prisms.push({ x: px, z: pz }); } }
+    else if (kind === 'mirrors') { // standing slabs of mirror-glass in a ring, each turned a little off the next
+      for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + 0.4, px = x + Math.cos(a) * 3, pz = z + Math.sin(a) * 3; this.at(w, px, pz); w.box(1.6, 2.6, 0.2, K.silver, px, 1.3, pz, a + 0.3); w.box(1.3, 2.2, 0.22, K.crystalCy, px, 1.3, pz, a + 0.3); w.ob(px, pz, 0.9); }
+    } else { for (let k = 0; k < 5; k++) w.rock(x + (R() - 0.5) * 2.4, z + (R() - 0.5) * 2.4, 0.6 + R() * 0.4, true); F({ kind: 'crystal', x, z, color: 'violet', n: 3, r: 0.4, s: 1.6, light: true }); w.ob(x, z, 1.6); }
+  }
+}
+
+City.MAPS.spire = CarvedSpire;
+City.MAPS.lanternhold = CarvedLantern;
+City.MAPS.wormways = CarvedWorm;
+City.MAPS.glasshallow = CarvedGlass;
 
 City.MAPS.ward = CarvedWard;
 City.MAPS.sump = CarvedSump;
