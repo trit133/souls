@@ -34,6 +34,9 @@ const PALETTE = [
   '3a9a4a', '7aff9a', 'd0ffd8', '4a2e8a', '8a5ae0', 'c4a0ff', 'eadcff',
 ];
 
+// the layers the outlined meshes are on as well (main.js outlineLayers)
+export const LAYER_YOU = 3, LAYER_FOES = 4;
+
 const VERT = /* glsl */ `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 const FRAG = /* glsl */ `
@@ -43,7 +46,8 @@ uniform sampler2D tDepth;
 uniform vec2 uSize;      // render target size in game pixels
 uniform float uNear, uFar;
 uniform vec3 uPal[${PALETTE.length}];
-uniform sampler2D tRays, tBloom;
+uniform sampler2D tRays, tBloom, tMask, tMaskDepth;
+uniform float uOutline; // (1: draw the outlines from tMask: you in white, enemies in red)
 uniform float uRays, uBloom, uAO, uSoft, uTone; // (each 0 when off)
 uniform vec3 uSunCol;
 
@@ -53,6 +57,25 @@ float lin(ivec2 p) {
   return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
 }
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+// the outline round you (white: the mask's red channel) and round enemies (red: its green), one game pixel wide just
+// outside the silhouette; you're drawn over an enemy where you meet. Only round what can be seen: a silhouette pixel
+// counts only where nothing in the scene stands nearer than it (no outlines through walls)
+float linMask(ivec2 p) { float z = texelFetch(tMaskDepth, p, 0).r * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
+vec3 outlineAt(ivec2 p, vec3 c) {
+  vec4 m = texelFetch(tMask, p, 0);
+  if (m.r + m.g > 0.0) return c;
+  float you = 0.0, foe = 0.0;
+  ivec2 o[8] = ivec2[8](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1), ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1));
+  for (int i = 0; i < 8; i++) {
+    ivec2 q = clamp(p + o[i], ivec2(0), ivec2(uSize) - 1);
+    vec4 mq = texelFetch(tMask, q, 0);
+    if (mq.r + mq.g == 0.0 || lin(q) < linMask(q) - 0.08) continue; // (hidden behind something there)
+    you = max(you, mq.r); foe = max(foe, mq.g);
+  }
+  if (you > 0.0) return vec3(1.0);
+  if (foe > 0.0) return vec3(1.0, 0.29, 0.2);
+  return c;
+}
 float bayer(ivec2 p) {
   int i = (p.x & 3) + (p.y & 3) * 4;
   int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
@@ -99,7 +122,8 @@ void main() {
   // the Soft palette: smooth light kept, posterized finely (32 steps a channel) through the same dither
   if (uSoft > 0.0) {
     c = floor(clamp(c + bayer(p) / 32.0, 0.0, 1.0) * 32.0 + 0.5) / 32.0;
-    outColor = vec4(mix(c, c * 0.25, edge), 1.0);
+    c = mix(c, c * 0.25, edge);
+    outColor = vec4(uOutline > 0.0 ? outlineAt(p, c) : c, 1.0);
     return;
   }
   // ordered dither, then the nearest palette colour (weighted for how the eye sees brightness)
@@ -111,7 +135,7 @@ void main() {
     if (dd < bd) { bd = dd; best = uPal[i]; }
   }
   best = mix(best, best * 0.25, edge);
-  outColor = vec4(best, 1.0);
+  outColor = vec4(uOutline > 0.0 ? outlineAt(p, best) : best, 1.0);
 }`;
 
 // the light shafts: from the camera to each pixel's surface, how much of the way is in the light (its shadow map) and
@@ -195,7 +219,7 @@ export class PixelPass {
         uSize: { value: new THREE.Vector2(16, 16) },
         uNear: { value: 0.1 }, uFar: { value: 200 },
         uPal: { value: PALETTE.map((h) => new THREE.Color().setRGB(...[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255))) },
-        tRays: { value: null }, tBloom: { value: null },
+        tRays: { value: null }, tBloom: { value: null }, tMask: { value: null }, tMaskDepth: { value: null }, uOutline: { value: 0 },
         uRays: { value: 0 }, uBloom: { value: 0 }, uAO: { value: 0 }, uSoft: { value: 0 }, uTone: { value: 0 },
         uSunCol: { value: new THREE.Color(1, 0.7, 0.45) },
       },
@@ -210,6 +234,12 @@ export class PixelPass {
       uSize: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uMaxD: { value: 40 }, uSteps: { value: 24 },
     });
     this.bloomA = linRT(); this.bloomB = linRT();
+    // the outlines (main.js sets this.outline in a raid): you and live enemies drawn flat into a mask, the main pass
+    // rings them. Their meshes are on layers YOU / FOES as well as the usual one
+    this.outline = false;
+    this.maskRT = new THREE.WebGLRenderTarget(16, 16, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(16, 16) });
+    this.maskYou = new THREE.MeshBasicMaterial({ color: 0xff0000, fog: false });
+    this.maskFoe = new THREE.MeshBasicMaterial({ color: 0x00ff00, fog: false });
     this.bright = fsq(BRIGHT, { tColor: { value: this.rt.texture }, uSize: { value: new THREE.Vector2() } });
     this.blur = fsq(BLUR, { tSrc: { value: null }, uSize: { value: new THREE.Vector2() }, uDir: { value: new THREE.Vector2() } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
@@ -228,7 +258,7 @@ export class PixelPass {
     const scale = Math.max(1, Math.round(devH / wantH));
     const w = Math.ceil(devW / scale), h = Math.ceil(devH / scale);
     this.size.set(w, h); this.scale = scale;
-    this.rt.setSize(w, h);
+    this.rt.setSize(w, h); this.maskRT.setSize(w, h);
     this.mat.uniforms.uSize.value.set(w, h);
     const hw = Math.max(1, Math.ceil(w / 2)), hh = Math.max(1, Math.ceil(h / 2));
     this.rayRT.setSize(hw, hh); this.bloomA.setSize(hw, hh); this.bloomB.setSize(hw, hh);
@@ -251,6 +281,8 @@ export class PixelPass {
     U.uAO.value = fx?.ao ? 1 : 0; U.uSoft.value = fx?.soft ? 1 : 0; U.uTone.value = fx?.tone || 0;
     if (fx?.rays && fx.rays.light.shadow.map?.depthTexture) this.drawRays(camera, fx.rays);
     if (fx?.bloom) this.drawBloom(fx.bloom);
+    U.uOutline.value = 0;
+    if (this.outline) this.drawMask(scene, camera);
     r.setRenderTarget(null);
     r.render(this.post, this.cam);
   }
@@ -266,6 +298,17 @@ export class PixelPass {
     r.setRenderTarget(this.rayRT); r.render(this.rays.sc, this.cam);
     const U = this.mat.uniforms;
     U.tRays.value = this.rayRT.texture; U.uRays.value = R.strength; U.uSunCol.value.copy(sun.color);
+  }
+
+  drawMask(scene, camera) {
+    const r = this.renderer, bg = scene.background, mask = camera.layers.mask, auto = r.autoClear;
+    const cc = r.getClearColor(this._cc ||= new THREE.Color()).getHex(), ca = r.getClearAlpha();
+    scene.background = null;
+    r.setRenderTarget(this.maskRT); r.setClearColor(0x000000, 0); r.clear(true, true, false);
+    r.autoClear = false;
+    for (const [layer, mat] of [[LAYER_YOU, this.maskYou], [LAYER_FOES, this.maskFoe]]) { camera.layers.set(layer); scene.overrideMaterial = mat; r.render(scene, camera); }
+    scene.overrideMaterial = null; camera.layers.mask = mask; scene.background = bg; r.autoClear = auto; r.setClearColor(cc, ca);
+    this.mat.uniforms.tMask.value = this.maskRT.texture; this.mat.uniforms.tMaskDepth.value = this.maskRT.depthTexture; this.mat.uniforms.uOutline.value = 1;
   }
 
   drawBloom(k) {

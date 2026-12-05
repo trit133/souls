@@ -1,5 +1,5 @@
 import { NUM, migrateNumbers } from './scale.js';
-import { PixelPass, PIXEL_H } from './pixel.js';
+import { PixelPass, PIXEL_H, LAYER_YOU, LAYER_FOES } from './pixel.js';
 import * as THREE from 'three';
 import './style.css';
 import { Input } from './input.js';
@@ -73,6 +73,9 @@ import { ACTIONS, DEFAULTS, normalize, loadGuest, saveGuest, keyLabel } from './
 const $ = (id) => document.getElementById(id);
 const HEART_CHANCE = 0.33, HEART_HEAL = 20 * NUM; // hearts: a third of enemies drop one, healing 20 (at the old size, like every number: scale.js)
 const PARRY_EARLY = 0.23, PARRY_LATE = 0; // seconds before impact
+// how dark each raid map is by day (updateNightLights): 'bright' (bright sun: nothing), 'dim' (anything less: the ground
+// lit under you), 'dark' (the ground lit and your vision cone too). Unlisted: dim
+const MAP_LIGHT = { r1a1: 'dim', r1a2: 'dark', r1a3: 'bright', r1f: 'bright', r2a1: 'dark', r2a2: 'dark', r2a3: 'dark', r2f: 'dark' };
 const CHAR_NAMES = { knight: 'Templar', rogue: 'Shrike', mage: 'Adept' };
 const MANA_PER_HIT = 10;
 // player spells: little blue bolts, and exploding fireballs (bigger once evolved)
@@ -218,7 +221,7 @@ class Game {
     this.world.nightLight = on ? { power: 0.3, range: 0.6 } : null; // torches, braziers and bonfires: 30% as bright, 60% the reach
     this.scene.background.set(on ? 0x040508 : 0x15130f);
     this.scene.fog.color.set(on ? 0x040508 : 0x1a1712);
-    const cones = on || !!this.run?.raid; // (a raid has dark places too: houses, basements)
+    const cones = on || !!this.run?.raid || !!this.training; // (a raid has dark places too: houses, basements; and a dim map lights the ground under you)
     if (cones && !this.nightLights) {
       // one cone and one glow per player (up to 3); added once, so shaders compile once
       this.nightLights = [0, 1, 2].map(() => {
@@ -233,12 +236,18 @@ class Game {
   updateNightLights() {
     if (!this.nightLights) return;
     const players = this.mode === 'title' ? [] : this.allPlayers(), D = this.world.dungeon;
+    // how dark the map is by day (MAP_LIGHT): a dim one lights the ground under each player, a dark one gives them
+    // their cone as well; a bright one neither (only its dark places do, as at night)
+    const look = this.training ? 'dim' : MAP_LIGHT[this.run?.raid] || 'dim';
     this.nightLights.forEach((L, i) => {
       const p = players[i];
-      // at night always; in a raid by day, wherever that player is in the dark (a house, a basement)
-      const want = !p ? 0 : this.night ? 1 : D?.darkAt?.(p.pos.x, p.pos.z) ? 1 : 0;
-      L.k = (L.k || 0) + (want - (L.k || 0)) * 0.12;
-      L.cone.intensity = p && p.alive !== false ? 17 * L.k : 0; L.glow.intensity = p ? 1.1 * L.k : 0;
+      // at night always; in a raid by day, wherever that player is in the dark (a house, a basement), or all the
+      // time on a dark map
+      const dark = !p ? 0 : this.night || D?.darkAt?.(p.pos.x, p.pos.z) || look === 'dark' ? 1 : 0;
+      const ground = !p ? 0 : look !== 'bright' && !this.night ? 1 : 0;
+      L.k = (L.k || 0) + (dark - (L.k || 0)) * 0.12; L.g = (L.g || 0) + (ground - (L.g || 0)) * 0.12;
+      L.cone.intensity = p && p.alive !== false ? 17 * L.k : 0; L.glow.intensity = p ? Math.max(1.1 * L.k, 6 * L.g) : 0;
+      L.glow.distance = 3.2 + 2.3 * L.g;
       if (!p) return;
       const f = { x: Math.sin(p.yaw), z: Math.cos(p.yaw) };
       const gy = p.pos.y || 0; // (the ground he stands on: a house up on a terrace, a cellar's sunken hall)
@@ -246,6 +255,18 @@ class Game {
       L.cone.target.position.set(p.pos.x + f.x * 4, gy, p.pos.z + f.z * 4);
       L.glow.position.set(p.pos.x, 1.4 + (p.pos.y || 0), p.pos.z);
     });
+  }
+
+  // the outlines (pixel.js): you in white, every live enemy (and boss) in red; their meshes join those layers as they
+  // come and leave them when they die
+  outlineLayers() {
+    this.pixel.outline = this.mode === 'play' && !!this.player;
+    if (!this.pixel.outline) return;
+    const tag = (rig, layer) => { if (!rig?.root || rig.root.userData.olL === layer) return; const was = rig.root.userData.olL; rig.root.userData.olL = layer; rig.root.traverse((o) => { if (!o.isMesh || o === rig.shadow) return; if (was) o.layers.disable(was); if (layer) o.layers.enable(layer); }); };
+    tag(this.player.rig, this.player.alive ? LAYER_YOU : 0);
+    for (const e of [...this.enemies, ...(this.bosses || [])]) tag(e.rig, e.alive && !e.reserve ? LAYER_FOES : 0);
+    // (a mesh added to a rig since: a weapon swapped, a glow: picked up a little later)
+    if ((this.olT = (this.olT || 0) + 1) % 30 === 0) for (const e of [this.player, ...this.enemies, ...(this.bosses || [])]) { const L = e?.rig?.root?.userData.olL; if (L) e.rig.root.traverse((o) => { if (o.isMesh && o !== e.rig.shadow) o.layers.enable(L); }); }
   }
 
   // a party fights 15% / 30% more regular enemies, placed near the originals
@@ -2489,6 +2510,7 @@ class Game {
 
     this.updateParryCues();
     this.updateNightLights();
+    this.outlineLayers();
     this.world.update(dt, this.time, this.fx, this.player && this.mode !== 'title' ? this.player.pos : { x: 0, z: -4 });
     this.fx.update(dt);
     this.pfx.update(dt);
