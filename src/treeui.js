@@ -276,7 +276,7 @@ export class TreeUI {
     const gold = this.data?.gold ?? 0, col = THEME[this.kind];
     document.querySelectorAll('[data-tree-kind]').forEach((b) => b.classList.toggle('on', b.dataset.treeKind === this.kind));
     $('tree-gold').textContent = this.game.accounts.user ? `◆ ${gold} gold` : 'Sign in to grow your trees';
-    $('tree-count').textContent = `${NAMES[this.kind]} · ${have.size - 1} nodes`;
+    $('tree-nodes').textContent = `${have.size - 1} / ${this.tree.nodes.size - 1} nodes`; // (beside the gold: how many of this tree's nodes you own)
     $('tree-lock').classList.toggle('hidden', !this.locked);
     $('tree-unlock').textContent = `Unlock the Adept · ◆ ${MAGE_UNLOCK}`;
     $('tree-unlock').disabled = !this.game.accounts.user || gold < MAGE_UNLOCK;

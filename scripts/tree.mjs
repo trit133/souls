@@ -96,7 +96,7 @@ for (const kind of ['knight', 'rogue', 'mage']) {
 out.cap = await page.evaluate(() => {
   const ui = game.treeUI, d = game.accounts.data; d.gold = 9999999; ui.kind = 'knight'; d.tree = {}; d.stats.winsBy = {};
   const fill = () => { for (let pass = 0; pass < 30; pass++) for (const id of ui.tree.nodes.keys()) ui.buy(id); return d.tree.knight.length; };
-  const first = fill(), count = document.getElementById('tree-count').textContent;
+  const first = fill(), count = document.getElementById('tree-nodes').textContent;
   // Varek with the knight
   game.treeUI.close(); game.start('knight'); const enc = game.encounters.find((x) => x.kind === 'boss'); enc.active = true; enc.boss.setState('neutral'); enc.boss.die();
   ui.kind = 'knight'; ui.render(); const afterWin = fill();
