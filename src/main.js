@@ -264,7 +264,9 @@ class Game {
     if (!this.pixel.outline) return;
     const tag = (rig, layer) => { if (!rig?.root || rig.root.userData.olL === layer) return; const was = rig.root.userData.olL; rig.root.userData.olL = layer; rig.root.traverse((o) => { if (!o.isMesh || o === rig.shadow) return; if (was) o.layers.disable(was); if (layer) o.layers.enable(layer); }); };
     tag(this.player.rig, this.player.alive ? LAYER_YOU : 0);
-    for (const e of [...this.enemies, ...(this.bosses || [])]) tag(e.rig, e.alive && !e.reserve ? LAYER_FOES : 0);
+    // (only enemies near enough to be on screen: each is many small meshes, and the mask draws them twice a frame)
+    const P = this.player.pos;
+    for (const e of [...this.enemies, ...(this.bosses || [])]) tag(e.rig, e.alive && !e.reserve && e.rig?.root?.visible !== false && Math.abs(e.pos.x - P.x) < 22 && Math.abs(e.pos.z - P.z) < 22 ? LAYER_FOES : 0);
     // (a mesh added to a rig since: a weapon swapped, a glow: picked up a little later)
     if ((this.olT = (this.olT || 0) + 1) % 30 === 0) for (const e of [this.player, ...this.enemies, ...(this.bosses || [])]) { const L = e?.rig?.root?.userData.olL; if (L) e.rig.root.traverse((o) => { if (o.isMesh && o !== e.rig.shadow) o.layers.enable(L); }); }
   }

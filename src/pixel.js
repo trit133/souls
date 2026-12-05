@@ -304,10 +304,18 @@ export class PixelPass {
     const r = this.renderer, bg = scene.background, mask = camera.layers.mask, auto = r.autoClear;
     const cc = r.getClearColor(this._cc ||= new THREE.Color()).getHex(), ca = r.getClearAlpha();
     scene.background = null;
+    // (the shadow maps were drawn with the scene a moment ago: drawing the scene again would redraw them all, the
+    // sun's and the torches', twice more a frame)
+    const shadows = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
+    // (nor work out every object's place again: the main pass just did; 8000 objects in a raid)
+    const sAuto = scene.matrixWorldAutoUpdate, cAuto = camera.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; camera.matrixWorldAutoUpdate = false;
+    // (and the scene's lights are on the mask's layers too: if the mask pass saw no lights, the light setup would
+    // change between passes and every material in the scene would be re-checked for a new shader twice a frame)
+    if ((this.lightTick = (this.lightTick || 0) + 1) % 30 === 1) scene.traverse((o) => { if (o.isLight) { o.layers.enable(LAYER_YOU); o.layers.enable(LAYER_FOES); } });
     r.setRenderTarget(this.maskRT); r.setClearColor(0x000000, 0); r.clear(true, true, false);
     r.autoClear = false;
     for (const [layer, mat] of [[LAYER_YOU, this.maskYou], [LAYER_FOES, this.maskFoe]]) { camera.layers.set(layer); scene.overrideMaterial = mat; r.render(scene, camera); }
-    scene.overrideMaterial = null; camera.layers.mask = mask; scene.background = bg; r.autoClear = auto; r.setClearColor(cc, ca);
+    scene.overrideMaterial = null; camera.layers.mask = mask; scene.background = bg; r.autoClear = auto; r.setClearColor(cc, ca); r.shadowMap.autoUpdate = shadows; scene.matrixWorldAutoUpdate = sAuto; camera.matrixWorldAutoUpdate = cAuto;
     this.mat.uniforms.tMask.value = this.maskRT.texture; this.mat.uniforms.tMaskDepth.value = this.maskRT.depthTexture; this.mat.uniforms.uOutline.value = 1;
   }
 
