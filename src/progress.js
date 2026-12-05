@@ -95,7 +95,10 @@ export function partyScale(players, big) {
     ? { hp: [1.75, 3][i], dmg: 1.2, atk: 1.1, spd: 1.1, gap: 0.7 }
     : { hp: [1.1, 1.13][i], dmg: [1.1, 1.12][i], atk: 1, spd: 1.1, gap: 1 };
 }
-export const extraEnemyShare = (players) => [0, 0, 0.15, 0.3][players] || 0; // (was 30% / 60%: too crowded with three)
+export const extraEnemyShare = (players) => [0, 0, 0.07, 0.14][players] || 0; // (was 15% / 30%, before that 30% / 60%: too crowded in a party, 2026-12-05)
+// how many of something a party gets where one player gets n: a fifth more for each player beyond the first
+// (shrine waves and the pools they draw from; 2026-12-05, they used to grow by one a wave and a third or a half a pool)
+export const partyCount = (n, players) => Math.round(n * (1 + 0.2 * (Math.max(1, players) - 1)));
 
 // Bonus banked when a section's closing boss falls: the section's gold × (multiplier − 1).
 export const sectionBonus = (sections, i) => Math.ceil((sections[i] || 0) * (SECTION_MULT[i] - 1));

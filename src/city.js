@@ -20,6 +20,7 @@ import { growFlora } from './flora.js';
 import { wallTex } from './ground.js';
 import { rng } from './world.js';
 import { mix, ELITES } from './dungeon.js';
+import { partyCount } from './progress.js';
 import { arenaFurnish, stoneRing } from './modules.js';
 import { buildChest, buildDrum } from './chests.js';
 import { rollRarity, TIERS } from './items.js';
@@ -1035,7 +1036,7 @@ export class City {
       if (S.kind === 'elite') {
         const p = spotIn(...box, near) || { x: d.x + 3, z: d.z + 3 };
         d.guards.push(add(r() < 0.35 ? heavy : pick(r, melee), p, { elite: this.shrineTrait }));
-        for (let k = 0; k < 3 + Math.floor((this.players - 1) / 2); k++) { const q = spotIn(...box, near); if (q) d.guards.push(add(regular(true), q)); }
+        for (let k = 0; k < 3; k++) { const q = spotIn(...box, near); if (q) d.guards.push(add(regular(true), q)); }
       } else if (S.kind === 'altar') {
         for (let k = 0; k < 3; k++) {
           let a = k / 3 * Math.PI * 2 + 0.5, ex = d.x, ez = d.z;
@@ -1046,17 +1047,17 @@ export class City {
           d.effigies.push(w.spawns[w.spawns.length - 1]);
         }
         this.at(w, d.x, d.z);
-        for (let k = 0; k < 7 + this.players; k++) { w.spawn(regular(true), d.x, d.z, 0, { reserve: true, event: true, look }); d.reserves.push(w.spawns[w.spawns.length - 1]); }
+        for (let k = 0; k < partyCount(8, this.players); k++) { w.spawn(regular(true), d.x, d.z, 0, { reserve: true, event: true, look }); d.reserves.push(w.spawns[w.spawns.length - 1]); }
         const q = spotIn(...box, near); if (q) add(regular(true), q);
       } else if (S.kind === 'bells') {
         // the three bells to strike, a couple on watch, and the choir's answer waiting off stage
         d.chimes = d.bellPosts.map((b) => { this.at(w, b.x, b.z); w.spawn('chime', b.x, b.z, Math.atan2(d.x - b.x, d.z - b.z), { effigy: true }); return w.spawns[w.spawns.length - 1]; });
         this.at(w, d.x, d.z);
-        for (let k = 0; k < 3 * (2 + this.players); k++) { w.spawn(regular(true), d.x, d.z, 0, { reserve: true, event: true, look }); d.reserves.push(w.spawns[w.spawns.length - 1]); }
+        for (let k = 0; k < partyCount(9, this.players); k++) { w.spawn(regular(true), d.x, d.z, 0, { reserve: true, event: true, look }); d.reserves.push(w.spawns[w.spawns.length - 1]); }
         for (let k = 0; k < 2; k++) { const q = spotIn(...box, near); if (q) add(regular(true), q); }
       } else {
         this.at(w, d.x, d.z);
-        for (let k = 0; k < 4 * (2 + this.players); k++) { w.spawn(regular(true), d.x, d.z, 0, { reserve: true, event: true, look }); d.reserves.push(w.spawns[w.spawns.length - 1]); }
+        for (let k = 0; k < partyCount(12, this.players); k++) { w.spawn(regular(true), d.x, d.z, 0, { reserve: true, event: true, look }); d.reserves.push(w.spawns[w.spawns.length - 1]); }
       }
       placed.push({ x: d.x, z: d.z }); // (and keep everyone else off the shrine itself)
     }

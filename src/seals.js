@@ -15,6 +15,7 @@
 // The host (or a solo player) runs them and tells the party: 'seal' messages (event started, progress, broken) and
 // 'rsv' for each enemy called in (they were built with the dungeon and wait off stage, so ids match everywhere).
 import { NUM } from './scale.js';
+import { partyCount } from './progress.js';
 import * as THREE from 'three';
 import { SEALS_NEEDED } from './dungeon.js';
 
@@ -78,7 +79,7 @@ export class Seals {
       } else if (d.kind === 'altar') {
         const eff = d.effigies.map((sp) => sp.enemy);
         if (s.state === 'idle' && (this.playersNear(d.x, d.z, 10) || eff.some((e) => e.hp < e.maxHp))) this.start(s);
-        if (s.state === 'active' && (s.spawnT -= dt) <= 0) { s.spawnT = ALTAR_EVERY; this.callIn(s, 2, true); } // (until its 8 / 9 / 10 are out)
+        if (s.state === 'active' && (s.spawnT -= dt) <= 0) { s.spawnT = ALTAR_EVERY; this.callIn(s, 2, true); } // (until its 8 / 10 / 11 are out)
         if (eff.every((e) => !e.alive)) this.breakSeal(s);
       } else if (d.kind === 'valve') {
         if (s.state === 'idle' && this.playersNear(d.x, d.z, 11)) { this.start(s); s.spawnT = 1.5; }
@@ -88,7 +89,7 @@ export class Seals {
           v.prog = this.playersNear(v.x, v.z, VALVE_REACH) ? v.prog + dt : Math.max(0, v.prog - dt * 0.35);
           if (v.prog >= VALVE_TIME) { v.done = true; this.valveOpened(s, v); }
         }
-        if ((s.spawnT -= dt) <= 0) { s.spawnT = VALVE_EVERY; this.callIn(s, 1 + this.world.dungeon.players, false); }
+        if ((s.spawnT -= dt) <= 0) { s.spawnT = VALVE_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
         if (d.valves.every((v) => v.done)) this.breakSeal(s);
         else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', v: d.valves.map((v) => Math.round(v.prog * 10) / 10) });
       } else if (d.kind === 'cart') {
@@ -97,7 +98,7 @@ export class Seals {
         if (s.state === 'idle' && pushers) this.start(s);
         if (s.state !== 'active') continue;
         if (pushers) C.prog = Math.min(C.len, C.prog + dt * CART_SPEED * (1 + (pushers - 1) * 0.4));
-        if ((s.spawnT = (s.spawnT ?? 2) - dt) <= 0) { s.spawnT = CART_EVERY; this.callIn(s, 1 + this.world.dungeon.players, false); }
+        if ((s.spawnT = (s.spawnT ?? 2) - dt) <= 0) { s.spawnT = CART_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
         if (C.prog >= C.len) this.breakSeal(s);
         else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', c: Math.round(C.prog * 10) / 10 });
       } else if (d.kind === 'lantern') {
@@ -118,7 +119,7 @@ export class Seals {
           }
           else { L.hp = p.hp; L.x = p.pos.x; L.z = p.pos.z; if (Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < LANTERN_HOME) this.breakSeal(s); }
         }
-        if (s.state === 'active' && (s.spawnT = (s.spawnT ?? 3) - dt) <= 0) { s.spawnT = LANTERN_EVERY; this.callIn(s, 1 + this.world.dungeon.players, false); }
+        if (s.state === 'active' && (s.spawnT = (s.spawnT ?? 3) - dt) <= 0) { s.spawnT = LANTERN_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
         if (s.state === 'active' && this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', L: [L.state, Math.round(L.x * 10) / 10, Math.round(L.z * 10) / 10] });
       } else if (d.kind === 'prism') {
         const P = d.prism;
@@ -128,7 +129,7 @@ export class Seals {
           if (!this.playersNear(m.x, m.z, MIRROR_REACH)) { m.prog = 0; continue; }
           if ((m.prog += dt) >= MIRROR_TURN) { m.prog = 0; m.notch = (m.notch + 1) % 8; g.audio.play('clang', 0.3); }
         }
-        if ((s.spawnT = (s.spawnT ?? 3) - dt) <= 0) { s.spawnT = PRISM_EVERY; this.callIn(s, 1 + this.world.dungeon.players, false); }
+        if ((s.spawnT = (s.spawnT ?? 3) - dt) <= 0) { s.spawnT = PRISM_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
         if (P.mirrors.every((m) => m.notch === m.want)) this.breakSeal(s);
         else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', m: P.mirrors.map((m) => m.notch) });
       } else if (d.kind === 'bells') {
@@ -140,7 +141,7 @@ export class Seals {
         if (s.state !== 'active') continue;
         s.prog = inside ? s.prog + dt : Math.max(0, s.prog - dt * 0.25);
         const due = WAVES.filter((t) => s.prog >= t).length;
-        while (s.waves < due) { s.waves++; this.callIn(s, 1 + this.world.dungeon.players, false); } // 2 / 3 / 4 a wave by party size
+        while (s.waves < due) { s.waves++; this.callIn(s, partyCount(2, this.world.dungeon.players), false); } // 2 / 2 / 3 a wave by party size
         if (s.prog >= HOLD_TIME) this.breakSeal(s);
         else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', p: Math.round(s.prog * 10) / 10 });
       }
@@ -295,7 +296,7 @@ export class Seals {
       const step = ok ? (s.step || 0) + 1 : 0;
       if (g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'bell', b, ok: ok ? 1 : 0, step });
       this.ring(s, b, ok, step);
-      if (!ok) this.callIn(s, 1 + this.world.dungeon.players, false); // the choir answers a wrong note
+      if (!ok) this.callIn(s, partyCount(2, this.world.dungeon.players), false); // the choir answers a wrong note
       else if (step >= d.song.length) this.breakSeal(s);
       return;
     }
