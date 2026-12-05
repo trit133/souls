@@ -1,33 +1,32 @@
-// Plan views of the generated raid maps (procgen.js), drawn straight from the layout: ground height in grey (lighter
-// is higher), lakes green, trench floors dark, squares tan, buildings red-brown (ruins hatched), tunnels black, the
-// ways up yellow. /tmp/look/plans-<area>.png   node scripts/procplans.mjs [url]
+// Plan views of the carved raid maps (mapgraph.js, carvedmaps.js), drawn straight from the layout: walkable ground
+// light, the outside dark (blue-green where it's water), squares tan, the boss's buildings red, houses brown (ruins
+// hatched), doors yellow. /tmp/look/plans-<area>.png   node scripts/procplans.mjs [url]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 mkdirSync('/tmp/look', { recursive: true });
 const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome' });
-const page = await (await b.newContext({ viewport: { width: 1240, height: 420 } })).newPage();
-await page.goto(process.argv[2] || 'http://localhost:5180/'); await page.waitForTimeout(600);
-for (const area of ['ashfall', 'sump']) {
+const page = await (await b.newContext({ viewport: { width: 1250, height: 850 } })).newPage();
+await page.goto(process.argv[2] || 'http://localhost:5180/'); await page.waitForTimeout(800);
+for (const area of ['ward', 'sump']) {
   await page.evaluate(async (area) => {
-    const G = await import('/src/procgen.js');
+    const { carve } = await import('/src/mapgraph.js'), { RECIPE } = await import('/src/carvedmaps.js');
     document.body.innerHTML = ''; document.body.style.background = '#111';
-    for (const seed of [101, 202, 303]) {
-      const g = area === 'ashfall' ? G.genAshfall(seed) : G.genSump(seed), S = 4, cv = document.createElement('canvas'); cv.width = cv.height = 405; cv.style.margin = '4px';
-      const c = cv.getContext('2d'), X = (x) => (x + 50) * S, rect = (q, col) => { c.fillStyle = col; c.fillRect(X(q.x0), X(q.z0), (q.x1 - q.x0) * S, (q.z1 - q.z0) * S); };
-      c.fillStyle = '#555'; c.fillRect(0, 0, 400, 400);
-      if (g.tiers) for (const t of g.tiers) rect({ x0: -47, x1: 47, z0: Math.max(-47, t.z0), z1: Math.min(47, t.z1) }, `hsl(30,6%,${30 + t.h * 6}%)`);
-      if (g.hills) for (let i = 0; i < 100; i++) for (let j = 0; j < 100; j++) { let h = 0; const x = i - 50, z = j - 50; for (const p of [...g.hills, ...g.lakes]) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r) h += p.h * 0.5 * (1 + Math.cos(Math.PI * d / p.r)); } c.fillStyle = `hsl(90,10%,${32 + h * 7}%)`; c.fillRect(i * S, j * S, S, S); }
-      if (g.lakes) for (const l of g.lakes) { c.fillStyle = '#3a9a3a'; c.beginPath(); c.arc(X(l.x), X(l.z), l.r * 0.6 * S, 0, 7); c.fill(); }
-      if (g.trenches) for (const t of g.trenches) { for (const q of t.runs) rect(q, '#222'); for (const q of t.ramps) rect(q, '#3a3a3a'); }
-      for (const q of Object.values(g.plan.squareAt)) rect({ x0: q[0], x1: q[1], z0: q[2], z1: q[3] }, '#9a8a6a');
-      if (g.links) for (const l of g.links) rect(l, '#e8c040');
-      for (const bd of g.plan.buildings) {
-        rect(bd, bd.kind === 'tunnel' ? '#000' : bd.kind === 'yard' ? '#5a6a4a' : ['works', 'barracks', 'chapel', 'station', 'pumphall', 'sluice'].includes(bd.kind) ? '#8a3a2a' : '#6a4a3a');
-        if (bd.ruin) { c.strokeStyle = '#222'; for (let k = -40; k < 40; k += 2) { c.beginPath(); c.moveTo(X(bd.x0 + k), X(bd.z0)); c.lineTo(X(bd.x0 + k + (bd.z1 - bd.z0)), X(bd.z1)); c.save(); c.rect(X(bd.x0), X(bd.z0), (bd.x1 - bd.x0) * S, (bd.z1 - bd.z0) * S); c.clip(); c.stroke(); c.restore(); } }
-        c.strokeStyle = '#000'; c.strokeRect(X(bd.x0), X(bd.z0), (bd.x1 - bd.x0) * S, (bd.z1 - bd.z0) * S);
-        c.fillStyle = '#ffe080'; for (const d of bd.doors) { const al = d[0] === 'n' || d[0] === 's', a = al ? bd.x0 + (bd.x1 - bd.x0) * d[1] : bd.z0 + (bd.z1 - bd.z0) * d[1], ln = d[0] === 'n' ? bd.z0 : d[0] === 's' ? bd.z1 : d[0] === 'w' ? bd.x0 : bd.x1; if (al) c.fillRect(X(a) - 4, X(ln) - 2, 8, 4); else c.fillRect(X(ln) - 2, X(a) - 4, 4, 8); }
+    for (const seed of [11, 22, 33, 44, 55, 66]) {
+      const L = carve(seed * 7 + (area === 'ward' ? 0xa5f4 : 0x50b1), RECIPE[area]), S = 4, cv = document.createElement('canvas'); cv.width = cv.height = 96 * S; cv.style.margin = '6px';
+      const c = cv.getContext('2d'), X = (v) => (v + 48) * S;
+      for (let j = 0; j < 96; j++) for (let i = 0; i < 96; i++) {
+        const k = j * 96 + i, x = i - 47.5, z = j - 47.5, d = L.dist[k];
+        const wet = area === 'sump' && !L.walk[k] && (L.shape === 'islands' ? d <= 10 : L.shape === 'ring' && L.core ? ((x - L.core.x) / L.core.rx) ** 2 + ((z - L.core.z) / L.core.rz) ** 2 < 1.15 : false);
+        c.fillStyle = L.walk[k] ? '#8a8478' : wet ? '#1e4a2a' : `hsl(25,15%,${Math.max(8, 22 - d)}%)`; c.fillRect(i * S, j * S, S, S);
       }
-      c.fillStyle = '#fff'; c.font = '14px monospace'; c.fillText(`${area} seed ${seed}`, 6, 16);
+      for (const q of Object.values(L.squares)) { c.fillStyle = '#b09a6a'; c.fillRect(X(q.x0), X(q.z0), (q.x1 - q.x0) * S, (q.z1 - q.z0) * S); }
+      for (const bd of L.buildings) {
+        c.fillStyle = bd.key[0] === 'h' ? '#6a4a3a' : '#9a3a2a'; c.fillRect(X(bd.x0), X(bd.z0), (bd.x1 - bd.x0) * S, (bd.z1 - bd.z0) * S);
+        if (bd.ruin) { c.save(); c.beginPath(); c.rect(X(bd.x0), X(bd.z0), (bd.x1 - bd.x0) * S, (bd.z1 - bd.z0) * S); c.clip(); c.strokeStyle = '#2a1a14'; for (let a = -60; a < 60; a += 2.2) { c.beginPath(); c.moveTo(X(bd.x0 + a), X(bd.z0)); c.lineTo(X(bd.x0 + a + 20), X(bd.z0 + 20)); c.stroke(); } c.restore(); }
+        c.strokeStyle = '#000'; c.strokeRect(X(bd.x0), X(bd.z0), (bd.x1 - bd.x0) * S, (bd.z1 - bd.z0) * S);
+        c.fillStyle = '#ffe080'; for (const d of bd.doors) { const al = d[0] === 'n' || d[0] === 's', a = al ? bd.x0 + (bd.x1 - bd.x0) * d[1] : bd.z0 + (bd.z1 - bd.z0) * d[1], ln = d[0] === 'n' ? bd.z0 : d[0] === 's' ? bd.z1 : d[0] === 'w' ? bd.x0 : bd.x1; if (al) c.fillRect(X(a) - 5, X(ln) - 2, 10, 4); else c.fillRect(X(ln) - 2, X(a) - 5, 4, 10); }
+      }
+      c.fillStyle = '#fff'; c.font = '15px monospace'; c.fillText(`${area} · ${L.shape} · ${L.buildings.filter((q) => q.key[0] === 'h').length} houses`, 6, 18);
       document.body.append(cv);
     }
   }, area);

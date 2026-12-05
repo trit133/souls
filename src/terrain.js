@@ -29,6 +29,10 @@ export class Terrain {
   stairs(x0, x1, z0, z1, h0, h1, axis = 'z', o = {}) { this.slope(x0, x1, z0, z1, h0, h1, axis, { ...o, stairs: true }); }
   // a rounded rise of height h and radius r, added to whatever is under it
   hill(cx, cz, r, h, o = {}) { this.parts.push({ t: 'hill', cx, cz, r, h, o }); this.grid = null; }
+  // a height map: W x H cells of res m from (x0, z0), cell (i, j) at h[j * W + i] (null: leave what's under it), laid
+  // like a flat over whatever came before. Any outline at all: where a cell stands more than STEP over its neighbour
+  // a face is built along their shared edge (procmaps.js: cliffs and rubble round the generated maps' ground)
+  field(x0, z0, res, W, H, h, o = {}) { this.parts.push({ t: 'field', x0, z0, x1: x0 + W * res, z1: z0 + H * res, res, W, H, h, o }); this.grid = null; }
   // a ladder up a terrace's face: its foot at (x, z) on the lower ground, facing yaw (the way up: toward the face);
   // o.raised: it starts pulled up, lowered from the top
   ladder(x, z, yaw, h0, h1, o = {}) {
@@ -45,6 +49,7 @@ export class Terrain {
     for (const p of parts) {
       if (p.t === 'hill') { const d = Math.hypot(x - p.cx, z - p.cz); if (d < p.r) h += p.h * 0.5 * (1 + Math.cos(Math.PI * d / p.r)); continue; }
       if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
+      if (p.t === 'field') { const i = Math.min(p.W - 1, Math.floor((x - p.x0) / p.res)), j = Math.min(p.H - 1, Math.floor((z - p.z0) / p.res)), v = p.h[j * p.W + i]; if (v != null && !Number.isNaN(v)) h = v; continue; }
       if (p.t === 'flat') h = p.h;
       else { const u = p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0); h = p.h0 + (p.h1 - p.h0) * u; }
     }
@@ -118,6 +123,28 @@ export class Terrain {
   }
 
   // ---------- what you see ----------
+  // a height map's faces: along every cell edge where one side stands more than STEP over the other, a wall down to
+  // the low side, set just inside the high cell; now and then a stone standing out of it (each a box: merged after)
+  fieldFaces(p, mat, add, M) {
+    const T = 0.5, r = p.res;
+    const hAt = (i, j) => this.rawAt(p.x0 + (i + 0.5) * r, p.z0 + (j + 0.5) * r);
+    for (let j = 0; j < p.H; j++) for (let i = 0; i < p.W; i++) {
+      const a = hAt(i, j);
+      for (const [di, dj] of [[1, 0], [0, 1]]) {
+        if (i + di >= p.W || j + dj >= p.H) continue;
+        const b = hAt(i + di, j + dj);
+        if (Math.abs(a - b) <= STEP) continue;
+        const top = Math.max(a, b), low = Math.min(a, b), hgt = top - low + 0.04, side = a > b ? -1 : 1; // (which way the high cell is, from the edge)
+        const ex = p.x0 + (i + di) * r, ez = p.z0 + (j + dj) * r; // (the shared edge: x = ex when di, z = ez when dj)
+        const m = di ? new THREE.Mesh(new THREE.BoxGeometry(T, hgt, r + 0.02), mat) : new THREE.Mesh(new THREE.BoxGeometry(r + 0.02, hgt, T), mat);
+        if (di) m.position.set(ex + side * T / 2, low + hgt / 2 - 0.02, p.z0 + (j + 0.5) * r); else m.position.set(p.x0 + (i + 0.5) * r, low + hgt / 2 - 0.02, ez + side * T / 2);
+        add(m);
+        const fx = di ? ex : p.x0 + (i + 0.5) * r, fz = di ? p.z0 + (j + 0.5) * r : ez;
+        this.faces.push({ x: fx, z: fz, ax: di ? 'z' : 'x', nx: di ? -side : 0, nz: di ? 0 : -side, low, top, w: r, ivy: p.o.ivy });
+        if (vh(fx, fz, 3) < 0.35 && hgt > 0.8) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.4 + vh(fx, fz, 5) * 0.4, 0.3 + vh(fz, fx, 6) * 0.4, 0.4 + vh(fx, fz, 7) * 0.4), M.stoneDark); st.position.set(fx + (di ? -side * 0.05 : (vh(fx, 1) - 0.5) * r * 0.6), low + 0.2 + vh(fx, fz, 4) * (hgt - 0.5), fz + (di ? (vh(fz, 1) - 0.5) * r * 0.6 : -side * 0.05)); st.rotation.y = vh(fx, fz, 8) * 3; add(st); }
+      }
+    }
+  }
   // what you see of the parts from `from` on (a map's later parts, its basements, are built on their own)
   build(w, from = 0) {
     if (!this.grid) this.bake();
@@ -131,6 +158,7 @@ export class Terrain {
     // down to it (in 0.5 m pieces, so a slope's side steps down with it), set just inside the edge
     for (const p of this.parts.slice(from)) {
       if (p.t === 'hill') continue;
+      if (p.t === 'field') { this.fieldFaces(p, look(p.o), add, M); continue; }
       const mat = look(p.o), T = 0.55;
       // each edge: e the line, s which way is out. The face goes on whichever side is higher (a terrace's own edge,
       // or the rim of a hollow cut into higher ground), facing the low side; one face per spot (seen)
