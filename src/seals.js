@@ -21,6 +21,7 @@ import { SEALS_NEEDED } from './dungeon.js';
 
 const HOLD_TIME = 30, WAVES = [0, 7, 14, 21], ALTAR_EVERY = 5;
 const VALVE_TIME = 5, VALVE_REACH = 1.7, VALVE_EVERY = 7, BELL_EVERY = 7, NOTE = 0.85, BELL_TRICKLE = 14;
+const BARRAGE_TIME = 2, BARRAGE_REACH = 1.7, BARRAGE_EVERY = 7, BARRAGE_VOLLEY = 2.5;
 const BELL_COLORS = [0xff4a2a, 0xffd050, 0xb070ff]; // each bell its own colour, so the hymn can be read
 // the Sunless Deep's: the Ore Cart (push it home: faster with more pushing), the Lantern Run (carry the light home;
 // struck, you drop it; left on the floor it gutters out and goes back to its hook), the Prism (turn three mirrors a
@@ -55,6 +56,7 @@ export class Seals {
       if (s.def.cart) this.drawCart(s, dt);
       if (s.def.lantern) this.drawLantern(s, dt);
       if (s.def.prism) this.drawPrism(s, dt);
+      if (s.def.posts) this.drawFlares(s, dt);
       if (s.def.ring) {
         // the ring brightens while the circle is being held
         s.def.ring.material.opacity = s.state === 'active' ? 0.55 + Math.sin(g.time * 8) * 0.2 : s.state === 'broken' ? 0 : 0.3;
@@ -92,6 +94,22 @@ export class Seals {
         if ((s.spawnT -= dt) <= 0) { s.spawnT = VALVE_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
         if (d.valves.every((v) => v.done)) this.breakSeal(s);
         else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', v: d.valves.map((v) => Math.round(v.prog * 10) / 10) });
+      } else if (d.kind === 'barrage') {
+        if (s.state === 'idle' && this.playersNear(d.x, d.z, 11)) { this.start(s); s.spawnT = 1.5; }
+        if (s.state !== 'active') continue;
+        for (const p of d.posts) {
+          if (p.done) continue;
+          p.prog = this.playersNear(p.x, p.z, BARRAGE_REACH) ? p.prog + dt : Math.max(0, p.prog - dt * 0.35);
+          if (p.prog >= BARRAGE_TIME) { p.done = true; this.flareLit(s, p); }
+        }
+        if ((s.spawnT -= dt) <= 0) { s.spawnT = BARRAGE_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
+        // all 3 lit → volley after 2.5 s
+        if (d.posts.every((p) => p.done)) {
+          if (s.volleyT == null) s.volleyT = BARRAGE_VOLLEY;
+          s.volleyT -= dt;
+          if (s.volleyT <= 0) { this.fireVolley(s); this.breakSeal(s); }
+        }
+        else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'bp', v: d.posts.map((p) => Math.round(p.prog * 10) / 10), l: d.posts.map((p) => p.done ? 1 : 0) });
       } else if (d.kind === 'cart') {
         const C = d.cart, at = this.cartPos(d);
         const pushers = g.allPlayers().filter((p) => p.alive && Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < CART_REACH).length;
@@ -167,7 +185,7 @@ export class Seals {
     s.state = 'active';
     const g = this.game;
     g.audio.play('fog');
-    g.ui.toast({ circle: 'HOLD THE UPLINK', valve: 'OPEN THE FLOOD VALVES', bells: 'RING THE BELLS AS THE CHOIR SINGS', cart: 'PUSH THE ORE CART HOME', lantern: 'BRING THE LIGHT TO THE SHRINE', prism: 'TURN THE MIRRORS · BEND THE LIGHT HOME' }[s.def.kind] || 'DESTROY THE HERETIC IDOLS', 2.2);
+    g.ui.toast({ circle: 'HOLD THE UPLINK', valve: 'OPEN THE FLOOD VALVES', bells: 'RING THE BELLS AS THE CHOIR SINGS', cart: 'PUSH THE ORE CART HOME', lantern: 'BRING THE LIGHT TO THE SHRINE', prism: 'TURN THE MIRRORS · BEND THE LIGHT HOME', barrage: 'LIGHT THE FLARES · CALL THE GUNS' }[s.def.kind] || 'DESTROY THE HERETIC IDOLS', 2.2);
     if (s.def.song) { s.step = 0; s.playT = BELL_EVERY - 1.2; } // (the choir starts at once)
     if (!net && g.mp.active && !g.isGuest) g.mp.sendAll({ t: 'seal', i: s.def.i, s: 'a' });
   }
@@ -229,6 +247,12 @@ export class Seals {
       else s.prog = d.p;
     }
     else if (d.s === 'vo') { const v = s.def.valves?.[d.k]; if (v && !v.done) { v.done = true; v.prog = VALVE_TIME; this.valveOpened(s, v, true); } }
+    else if (d.s === 'bp') {
+      if (s.state === 'idle') this.start(s, true);
+      if (d.v) d.v.forEach((p, k) => { const post = s.def.posts?.[k]; if (post && !post.done) post.prog = p; });
+      if (d.l) d.l.forEach((lit, k) => { const post = s.def.posts?.[k]; if (lit && post && !post.done) { post.done = true; post.prog = BARRAGE_TIME; this.flareLit(s, post, true); } });
+    }
+    else if (d.s === 'bl') { const post = s.def.posts?.[d.k]; if (post && !post.done) { post.done = true; post.prog = BARRAGE_TIME; this.flareLit(s, post, true); } }
     else if (d.s === 'bell') { if (s.state === 'idle') this.start(s, true); this.ring(s, d.b, !!d.ok, d.step, true); }
     else if (d.s === 'b') this.breakSeal(s, true);
   }
@@ -277,6 +301,50 @@ export class Seals {
       if (moving) { v.wheel.rotation.z -= dt * 2.4; if (Math.random() < dt * 12) g.fx.add.spawn({ x: v.x + (Math.random() - 0.5) * 0.3, y: 2.1, z: v.z + (Math.random() - 0.5) * 0.3, vy: 1.6, life: 0.8, size: 0.2, size1: 0.6, r: 0.8, g: 0.85, b: 0.85, alpha: 0.5 }); }
       v.lamp.color.setRGB(1 - k * 0.65, 0.23 + k * 0.65, 0.14 + k * 0.5);
       v.needle.rotation.z = 1.2 - k * 2.4;
+    }
+  }
+
+  // ---------- barrage (flare posts) ----------
+  flareLit(s, p, net = false) {
+    const g = this.game, d = s.def;
+    // red flare burst
+    g.fx.burst({ x: p.x, y: 2.5, z: p.z }, 30, [1, 0.3, 0.15], 4, 0.9, 0.3);
+    g.fx.shockwave(p.x, p.z, 2, 0xff3020, 0.4);
+    g.audio.play('clang', 0.7); g.audio.play('fog', 0.4);
+    // switch on the light
+    p.capMat.color.setHex(0xff5a3a);
+    p.light.power = 8;
+    // telegraph a random spot 3-5 m from the shrine
+    const a = Math.random() * Math.PI * 2, dist = 3 + Math.random() * 2;
+    const tx = d.x + Math.cos(a) * dist, tz = d.z + Math.sin(a) * dist;
+    g.fx.telegraph(tx, tz, 3, BARRAGE_VOLLEY, 0xff3020);
+    (s.targets ||= []).push({ x: tx, z: tz });
+    const n = d.posts.filter((x) => x.done).length;
+    if (n < 3) g.ui.toastSmall?.(`FLARE LIT ${n}/3`);
+    if (!net && g.mp.active && !g.isGuest) g.mp.sendAll({ t: 'seal', i: d.i, s: 'bl', k: d.posts.indexOf(p) });
+  }
+  fireVolley(s) {
+    const g = this.game;
+    for (const t of (s.targets || [])) {
+      g.impact(t.x, t.z, 3, 0.8);
+      // dust burst
+      g.fx.burst({ x: t.x, y: 0.3, z: t.z }, 20, [0.6, 0.5, 0.4], 3, 0.6, 0.25);
+      // damage players in radius
+      for (const p of g.allPlayers()) {
+        if (!p.alive) continue;
+        const d = Math.hypot(p.pos.x - t.x, p.pos.z - t.z);
+        if (d < 3 + (p.radius || 0) * 0.5) g.projectileHit(p, { dmg: 40 * NUM, knock: 'heavy', src: [t.x, t.z] });
+      }
+    }
+    g.fx.addShake(0.5);
+  }
+  drawFlares(s, dt) {
+    const g = this.game;
+    for (const p of s.def.posts) {
+      if (p.done) continue;
+      const moving = s.state === 'active' && p.prog > (p.last ?? 0) + 1e-4;
+      p.last = p.prog;
+      if (moving && Math.random() < dt * 8) g.fx.add.spawn({ x: p.x + (Math.random() - 0.5) * 0.2, y: 2.3, z: p.z + (Math.random() - 0.5) * 0.2, vy: 1.2, life: 0.5, size: 0.15, size1: 0.4, r: 1, g: 0.4, b: 0.2, alpha: 0.5 });
     }
   }
 
@@ -396,6 +464,11 @@ export class Seals {
       if (d.kind === 'valve') {
         const at = d.valves.find((v) => !v.done && Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < VALVE_REACH);
         return `OPEN THE FLOOD VALVES · ${d.valves.filter((v) => v.done).length}/3${at ? ` · TURNING ${Math.round(at.prog / VALVE_TIME * 100)}%` : ' · STAND AT A VALVE'}`;
+      }
+      if (d.kind === 'barrage') {
+        const lit = d.posts.filter((p) => p.done).length;
+        const at = d.posts.find((post) => !post.done && Math.hypot(p.pos.x - post.x, p.pos.z - post.z) < BARRAGE_REACH);
+        return `LIGHT THE FLARES · ${lit}/3${lit >= 3 ? ' · GUNS INBOUND' : at ? ` · LIGHTING ${Math.round(at.prog / BARRAGE_TIME * 100)}%` : ''}`;
       }
       if (d.kind === 'bells') return `STRIKE THE BELLS AS THE CHOIR SINGS · ${s.step || 0}/${d.song.length}`;
       if (d.kind === 'cart') return `PUSH THE ORE CART HOME · ${Math.round(d.cart.prog / d.cart.len * 100)}%`;

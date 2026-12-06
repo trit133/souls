@@ -55,7 +55,7 @@ export const ASHFALL = {
   shrines: { pool: ['elite', 'circle', 'altar'] },
 };
 // a shrine's colour by its kind (its crystal, beam, light and map dot)
-export const SHRINE_COLOR = { altar: 0xff3a2a, circle: 0xffc040, elite: 0xb060ff, valve: 0x5ae0b0, bells: 0xffd070, cart: 0xffa040, lantern: 0xffd890, prism: 0xb090ff };
+export const SHRINE_COLOR = { altar: 0xff3a2a, circle: 0xffc040, elite: 0xb060ff, valve: 0x5ae0b0, bells: 0xffd070, cart: 0xffa040, lantern: 0xffd890, prism: 0xb090ff, barrage: 0xff5a3a };
 export const ARENAS = { hask: { theme: 'pit', name: 'The Penitent Pit', ground: 'arena' }, vael: { theme: 'cloister', name: 'The Cryo Cloister', ground: 'crypt' }, gorrath: { theme: 'forge', name: 'The Slag Foundry', ground: 'ash' },
   // the Sunless Deep's (dressed by deepbosses.js)
   lampking: { theme: 'lamp', name: 'The Undercroft', ground: 'deepArena' }, borer: { theme: 'nest', name: 'The Borer\'s Nest', ground: 'deepArena' }, hierophant: { theme: 'mirrors', name: 'The Hall of Mirrors', ground: 'glassArena' } };
@@ -823,6 +823,7 @@ export class City {
     const y0 = w.floorAt(x, z); // (on a hill: terrain.js)
     w.ambient.push({ x, z, update: (dt, t) => { crystal.rotation.y = t * 1.4; crystal.position.y = y0 + 3.7 + Math.sin(t * 2) * 0.12; } });
     if (S.kind === 'valve') seal.valves = this.shrinePosts(w, x, z, mod, 6.5).map((p) => this.buildValve(w, p.x, p.z, x, z));
+    if (S.kind === 'barrage') seal.posts = this.shrinePosts(w, x, z, mod, 6.5).map((p) => this.buildFlarePost(w, p.x, p.z, x, z));
     if (S.kind === 'bells') {
       seal.bellPosts = this.shrinePosts(w, x, z, mod, 5.2);
       for (const p of seal.bellPosts) this.buildBellFrame(w, p.x, p.z, Math.atan2(x - p.x, z - p.z));
@@ -982,6 +983,29 @@ export class City {
     w.ob(x, z, 0.55);
     w.lights.push({ x, y: 2.2, z, color: 0x5ae0b0, power: 4, range: 6, src: {} });
     return { x, z, wheel, lamp, needle, prog: 0, done: false, g };
+  }
+  // a flare post (the 'barrage' shrine): a wooden post 2 m tall with a canister on top, an unlit dark-red cap, and a
+  // light that switches on when lit. Stand at it for 2 s to light it (seals.js)
+  buildFlarePost(w, x, z, sx, sz) {
+    const M = w.mats, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(sx - x, sz - z) + Math.PI; g.userData.noMerge = true;
+    const part = (geo, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+    // wooden post
+    part(new THREE.BoxGeometry(0.18, 2.0, 0.18), M.logDark, 0, 1.0, 0);
+    // cross brace
+    part(new THREE.BoxGeometry(0.6, 0.08, 0.08), M.logDark, 0, 1.4, 0);
+    // flare canister on top
+    part(new THREE.CylinderGeometry(0.12, 0.14, 0.4, 8), M.metal, 0, 2.2, 0);
+    // dark-red cap (unlit)
+    const capMat = new THREE.MeshBasicMaterial({ color: 0x3a0808 });
+    part(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 8), capMat, 0, 2.42, 0);
+    // rune plate in shrine colour
+    part(new THREE.BoxGeometry(0.12, 0.2, 0.02), new THREE.MeshBasicMaterial({ color: 0xff5a3a }), 0, 0.9, 0.1);
+    w.add(g);
+    w.ob(x, z, 0.35);
+    // light (off by default, switched on when lit)
+    const light = { x, y: 2.5, z, color: 0xff5a3a, power: 0, range: 8, src: {} };
+    w.lights.push(light);
+    return { x, z, capMat, light, prog: 0, done: false, g };
   }
   // a bell frame (the 'bells' shrine): two iron posts and a beam across, chains, a lantern. Its bell is an enemy you
   // can strike (foes.js 'chime'), hung from the beam

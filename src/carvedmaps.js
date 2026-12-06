@@ -291,6 +291,7 @@ export class CarvedVigil extends CarvedSump {
   plan() {
     this.Cv = carve((this.seed * 7 + 0x71611) >>> 0, RECIPE.vigil);
     this.L = toPlan(this.Cv, CUT, (this.seed * 13 + 0x5eed) >>> 0);
+    this.L.shrines = { must: 'barrage', pool: ['elite', 'circle'] };
     ProcSump.prototype.__proto__.plan.call(this);
   }
   get ground() { return 'vigil'; }
