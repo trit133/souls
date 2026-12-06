@@ -292,6 +292,7 @@ export class CarvedVigil extends CarvedSump {
     this.Cv = carve((this.seed * 7 + 0x71611) >>> 0, RECIPE.vigil);
     this.L = toPlan(this.Cv, CUT, (this.seed * 13 + 0x5eed) >>> 0);
     this.L.shrines = { must: 'barrage', pool: ['elite', 'circle'] };
+    for (const b of this.L.buildings) if (b.kind === 'shed' || b.kind === 'shanty') b.h = 2.7; // (dugouts: one low storey, half sunk in the snow)
     ProcSump.prototype.__proto__.plan.call(this);
   }
   get ground() { return 'vigil'; }
@@ -318,6 +319,69 @@ export class CarvedVigil extends CarvedSump {
     for (const k of Object.keys(sq)) P('packed', ...sq[k], { edge: 0.8 });
     for (const b of this.buildings) P('boards', b.x0 + 0.2, b.x1 - 0.2, b.z0 + 0.2, b.z1 - 0.2, { edge: 0.05 });
     for (let k = 0; k < N * N; k += 14) if (!Cv.walk[k] && Cv.dist[k] > 2 && vh(k, 17) < 0.12) { const i = k % N, j = (k - i) / N; Cc('ice', cellX(i), cellX(j), 0.6, { edge: 1.5, amount: 0.5 }); }
+  }
+  // ---------- the buildings, re-dressed as a frozen siege line's dugouts and bunkers ----------
+  // (the Sump's brick sheds, tin shanties, station, pump hall and sluice become timber dugouts with sandbag courses,
+  //  a command post, a gun emplacement and a supply depot; every roof wears snow, this.V)
+  get V2() { return (this.V ||= { snow: new THREE.MeshLambertMaterial({ color: 0xdfe4ea, flatShading: true }), bag: new THREE.MeshLambertMaterial({ color: 0xb8aa88, flatShading: true }), wire: new THREE.MeshLambertMaterial({ color: 0x2a2826, flatShading: true }) }); }
+  get flagMat() { return (this.flagM ||= new THREE.MeshLambertMaterial({ color: 0x8a1a14, flatShading: true })); }
+  buildingMats(w, b) {
+    const K = this.K;
+    return {
+      station: { wall: K.concreteDk, trim: K.concreteDk }, pumphall: { wall: K.concrete, trim: K.concreteDk }, sluice: { wall: w.mats.logDark, trim: K.tinDk },
+      shed: { wall: w.mats.logDark, trim: this.V2.bag }, shanty: { wall: w.mats.logDark, trim: this.V2.bag }, signal: { wall: K.tile, trim: K.iron },
+      tunnel: { wall: K.rock, trim: K.rockDk },
+    }[b.kind] || { wall: K.concrete, trim: K.iron };
+  }
+  windowMat(w, b, lit) { return b.kind === 'tunnel' ? this.K.rock : lit ? this.K.lamp : w.mats.logDark; }
+  // sandbag courses on each outer wall: a course at the bottom and one at mid-height (the dugout's revetment)
+  decorateBuilding(w, b, segs, wall, trim) {
+    const V = this.V2;
+    for (const s of segs) {
+      if (!s.outer || s.door) continue;
+      const out = s.outer === 's' || s.outer === 'e' ? 1 : -1, face = s.line + out * 0.29;
+      const put = (a0, a1, y0, y1, mat, d = 0.08) => { const len = a1 - a0, hh = y1 - y0, mid = (a0 + a1) / 2; if (len <= 0.02 || hh <= 0.02) return; this.into(w, b.tall, () => (s.alongX ? w.box(len, hh, d, mat, mid, y0 + hh / 2, face) : w.box(d, hh, len, mat, face, y0 + hh / 2, mid))); };
+      put(s.a0, s.a1, 0, 0.35, V.bag, 0.16);
+      const mid = b.h * 0.5;
+      if (mid > 0.7) put(s.a0, s.a1, mid - 0.175, mid + 0.175, V.bag, 0.16);
+    }
+  }
+  // what stands on a roof (into the building's tall group): dugouts get a flat timber roof under snow, sandbags on
+  // top and a stovepipe; the three boss buildings get their own dressings (below)
+  roofDetail(w, b, W, D) {
+    const K = this.K, M = w.mats, V = this.V2, y = b.h + 0.3, cx = b.cx, cz = b.cz;
+    if (b.kind === 'tunnel') { w.box(W + 0.6, 0.6, D + 0.4, K.rockDk, cx, y, cz); return; }
+    if (b.kind === 'shed' || b.kind === 'shanty') {
+      // a flat roof of timber beams across the top, snow over the whole of it, a few sandbags and a stovepipe
+      for (let x = b.x0 + 0.4; x < b.x1 - 0.2; x += 0.9) this.into(w, b.tall, () => w.box(0.24, 0.14, D + 0.2, M.logDark, x, y + 0.07, cz));
+      w.box(W + 0.3, 0.15, D + 0.3, V.snow, cx, y + 0.22, cz);
+      for (let k = 0; k < 3; k++) { const px = b.x0 + (0.25 + vh(cx + k, cz, 3) * 0.5) * W, pz = b.z0 + (0.25 + vh(cx, cz + k, 4) * 0.5) * D; this.into(w, b.tall, () => { w.box(0.7, 0.22, 0.35, V.bag, px, y + 0.4, pz, vh(px, pz, 5) * 1.2); w.box(0.7, 0.22, 0.35, V.bag, px + 0.1, y + 0.62, pz, vh(px, pz, 6) * 1.2); }); }
+      const sx = b.x1 - 1, sz = b.z0 + 1;
+      this.into(w, b.tall, () => { w.cyl(0.12, 0.12, 1.1, K.iron, sx, y + 0.85, sz, 6); w.cyl(0.15, 0.15, 0.1, M.glowAmber, sx, y + 1.42, sz, 6); });
+      return;
+    }
+    if (b.kind === 'station') { // the command post: a signal mast and a red flag
+      w.box(W + 0.3, 0.15, D + 0.3, V.snow, cx, y + 0.22, cz);
+      const mx = b.x1 - 2, mz = b.z0 + 2;
+      this.into(w, b.tall, () => { w.cyl(0.07, 0.09, 5, K.iron, mx, y + 2.5, mz, 6); w.box(0.9, 0.55, 0.05, this.flagMat, mx + 0.5, y + 4.6, mz); });
+      return;
+    }
+    if (b.kind === 'pumphall') { // a gun emplacement: a low round turret with a long barrel pointing out, snow on top
+      w.box(W + 0.3, 0.15, D + 0.3, V.snow, cx, y + 0.22, cz);
+      const r = Math.min(W, D) * 0.28;
+      this.into(w, b.tall, () => {
+        w.cyl(r, r * 1.1, 1.1, K.concreteDk, cx, y + 0.85, cz, 12);
+        w.cyl(r * 0.95, r * 0.95, 0.15, V.snow, cx, y + 1.47, cz, 12);
+        w.box(0.3, 0.3, r * 2 + 3.2, K.iron, cx, y + 0.95, cz + r * 0.6);
+      });
+      return;
+    }
+    if (b.kind === 'sluice') { // a supply depot: a pitched tin roof under snow, crates by the walls
+      for (let x = b.x0; x < b.x1 - 0.5; x += 3.2) { const m = w.box(3.3, 0.15, D + 0.3, K.tinDk, x + 1.6, y + 0.8, cz); m.rotation.z = 0.5; const s = w.box(3.3, 0.12, D + 0.2, V.snow, x + 1.6, y + 0.95, cz); s.rotation.z = 0.5; }
+      for (const [px, pz] of [[b.x0 + 1, b.z0 + 1], [b.x1 - 1, b.z0 + 1.4], [b.x0 + 1.4, b.z1 - 1]]) this.into(w, b.tall, () => w.box(0.8, 0.8, 0.8, M.logDark, px, y + 0.7, pz, vh(px, pz, 7)));
+      return;
+    }
+    if (b.kind === 'signal') { const m = w.box(W + 0.8, 0.2, D + 0.8, K.tileDk, cx, y + 0.5, cz); m.rotation.z = 0.25; w.box(0.3, 2.2, 0.3, K.iron, b.x1 + 0.4, y + 0.8, cz); }
   }
   get setPieces() { return ['fieldkitchen', 'riflechapel', 'gun', 'deadline']; }
   setPiece(w, kind, x, z, R) {
