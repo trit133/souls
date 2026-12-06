@@ -10,6 +10,7 @@ import './deepfoes.js'; // (and the Sunless Deep's)
 import './vigilfoes.js'; // (and the Forge Reaches')
 import './gantryfoes.js'; // (the Gantries')
 import './vigilboss.js'; // (the Forge Reaches' bosses)
+import './gantryboss.js'; // (the Gantries' bosses)
 import './deepbosses.js'; // (its bosses join boss.js BOSSES)
 
 // enemy looks per area (merged over each type's model in enemies.js): every area dresses its own
@@ -95,7 +96,7 @@ Object.assign(AREAS, {
   },
   // (mix and boss are placeholders until the Gantries' own exist)
   r3a2: {
-    id: 'r3a2', region: 'r3', name: 'The Gantries', kind: 'city', map: 'gantry', boss: 'hask', open: false, needs: ['gem_oskarr'],
+    id: 'r3a2', region: 'r3', name: 'The Gantries', kind: 'city', map: 'gantry', boss: 'abbess', open: false, needs: ['gem_oskarr'],
     blurb: 'The scaffolds and chain-lifts up the Anvil\'s leg and hull, the wind tearing at every walkway.',
     mix: { hullwright: 4, penitent: 1.5, gargoyle: 1.2, cranearm: 0.6 }, look: {}, heavy: 'cranearm', melee: ['hullwright', 'gargoyle'],
     loot: { drum: { common: 45, uncommon: 40, rare: 15 }, chest: { uncommon: 35, rare: 45, epic: 20 }, hoard: { epic: 70, legendary: 30 } },

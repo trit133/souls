@@ -924,7 +924,7 @@ export const ITEMS = {
   tobias_slate: { kind: 'relic', region: 'r3', rarity: 'epic', name: 'Tobias\'s Recipe Slate', icon: 'tobias_slate', trader: 'tobias', desc: 'A slate of camp recipes burned into stone. Some of them still work.' },
   // gems (The Forge Reaches)
   gem_oskarr: { kind: 'gem', region: 'r3', rarity: 'legendary', name: 'Oskarr\'s Gem', icon: 'gem_oskarr', boss: 'oskarr', desc: 'The marshal\'s iron skull, one eye a red lens. Show it to the Forge Reaches\' gatekeeper.' },
-  gem_abbess: { kind: 'gem', region: 'r3', rarity: 'legendary', name: 'Chain-Abbess\'s Gem', icon: 'gem_abbess', boss: 'abbess', desc: 'Her bowed head under a crown of hooks. Show it to the Forge Reaches\' gatekeeper.' },
+  gem_abbess: { kind: 'gem', region: 'r3', rarity: 'legendary', name: 'The Abbess\'s Hook-Gem', icon: 'gem_abbess', boss: 'abbess', desc: 'Her tonsured head bent under a crown of hooks. Show it to the Forge Reaches\' gatekeeper.' },
   gem_armourer: { kind: 'gem', region: 'r3', rarity: 'legendary', name: 'Armourer\'s Gem', icon: 'gem_armourer', boss: 'armourer', desc: 'A smith\'s helm, visor down, glowing at the breath-holes. Show it to the Forge Reaches\' gatekeeper.' },
 };
 export const gemFor = (bossId) => Object.keys(ITEMS).find((k) => ITEMS[k].kind === 'gem' && ITEMS[k].boss === bossId);
