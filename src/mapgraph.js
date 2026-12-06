@@ -199,6 +199,74 @@ const SHAPES = {
     for (let k = 0; k < 2; k++) { const a = G.pick(nodes.slice(1)), b = nodes.filter((q) => q !== a && !edges.some((e) => (e[0] === a && e[1] === q) || (e[1] === a && e[0] === q))).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0]; if (b) edges.push([a, b, 'causeway']); }
     return { nodes, edges };
   },
+  // a WW1 trench line: a road zig-zags across the map with sharp turns, short saps off to dead ends
+  zigzag(G) {
+    const n = G.int(5, 7), nodes = [GATE], edges = [];
+    let side = G.chance(0.5) ? 1 : -1, prev = GATE;
+    for (let k = 1; k <= n; k++) {
+      const last = k === n;
+      const p = {
+        x: last ? G.rand(-8, 8) : side * G.rand(16, 28),
+        z: 44 - (k / n) * 84 + G.rand(-2, 2),
+        r: last ? G.rand(8, 11) : G.rand(7, 10)
+      };
+      side = -side;
+      nodes.push(p);
+      edges.push([prev, p, 'road']);
+      prev = p;
+    }
+    for (const p of G.shuffle(nodes.slice(1, -1)).slice(0, G.int(2, 3))) {
+      const s = {
+        x: Math.max(-40, Math.min(40, p.x + (p.x > 0 ? 12 : -12))),
+        z: p.z + G.rand(-6, 6),
+        r: G.rand(6, 8),
+        spur: true
+      };
+      nodes.push(s);
+      edges.push([p, s, 'lane']);
+    }
+    return { nodes, edges };
+  },
+  // a crater field in no-man's-land: 7-9 stops scattered like shell craters, joined by short lanes into a loose net,
+  // plus one road from the gate to the far stop through 2-3 of them
+  crater(G) {
+    const nodes = [GATE];
+    for (let t = 0; t < 400 && nodes.length < 10; t++) {
+      const p = { x: G.rand(-38, 38), z: G.rand(-38, 32), r: G.rand(7, 12) };
+      if (nodes.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > q.r + p.r + 4)) nodes.push(p);
+    }
+    const edges = [];
+    // join each stop to its 1-2 nearest neighbours
+    for (let i = 1; i < nodes.length; i++) {
+      const a = nodes[i];
+      const near = nodes.filter((q) => q !== a).sort((p, r) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(r.x - a.x, r.z - a.z)).slice(0, G.int(1, 2));
+      for (const b of near) {
+        if (!edges.some((e) => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) edges.push([a, b, 'lane']);
+      }
+    }
+    // ensure all connected to the gate via a spanning tree
+    const inT = new Set([nodes[0]]);
+    while (inT.size < nodes.length) {
+      let best = null;
+      for (const a of inT) for (const b of nodes) if (!inT.has(b)) {
+        const d = Math.hypot(a.x - b.x, a.z - b.z);
+        if (!best || d < best[2]) best = [a, b, d];
+      }
+      edges.push([best[0], best[1], 'lane']);
+      inT.add(best[1]);
+    }
+    // one road from gate to the far stop through 2-3 of them
+    const far = nodes.reduce((b, p) => (p.z < b.z ? p : b), nodes[0]);
+    const mid = nodes.filter((p) => p !== nodes[0] && p !== far).sort((a, b) => Math.hypot(a.x - GATE.x, a.z - GATE.z) + Math.hypot(b.x - far.x, b.z - far.z) - (Math.hypot(a.x - far.x, a.z - far.z) + Math.hypot(b.x - GATE.x, b.z - GATE.z))).slice(0, G.int(2, 3));
+    const route = [GATE, ...mid, far];
+    for (let k = 0; k < route.length - 1; k++) {
+      const [a, b] = [route[k], route[k + 1]];
+      const existing = edges.findIndex((e) => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a));
+      if (existing >= 0) edges[existing][2] = 'road';
+      else edges.push([a, b, 'road']);
+    }
+    return { nodes, edges };
+  },
 };
 
 // ---------- carving a layout ----------
