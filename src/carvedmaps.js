@@ -112,7 +112,7 @@ const Carved = (Base, key, basePlan, salt) => class extends Base {
     const T = w.terrain, Cv = this.Cv;
     this.at(w, 0, 0);
     this.H = this.heights();
-    T.field(O, O, 1, N, N, this.H, { look: this.edgeLook, ivy: 0.4, cap: false });
+    T.field(O, O, 1, N, N, this.H, { look: this.edgeLook, ivy: this.edgeIvy ?? 0.4, cap: false });
     this.terrainGroup(w);
     this.water?.(w);
     this.paintGround(w);
@@ -295,6 +295,12 @@ export class CarvedVigil extends CarvedSump {
   }
   get ground() { return 'vigil'; }
   isWater() { return false; }
+  get edgeLook() { return 'earth'; }
+  get edgeIvy() { return 0; }
+  // its own cold daylight (the Sump's base lights it sickly green): used where the enhanced lighting's sky (lighting.js SKIES.r3a1) is off
+  get sky() { return { hemi: 2.1, sun: 1.5, hemiColor: 0xb4c0cc, sunColor: 0xdfe8f4, fog: 0xa8b2bc }; }
+  get scatter() { return [['corpse', 6], ['bones', 6], ['crate', 6], ['rock', 8], ['sacks', 5], ['stake', 4], ['crows', 3]]; }
+  outsideH(k, x, z) { return +(1.2 + 1.2 * (this.Cv.noise(x * 2, z * 2) * 0.5 + 0.5)).toFixed(2); }
   paintGround(w) {
     const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
     P('snow', -50, 50, -50, 50, { amount: 0.9, edge: 3 });
@@ -310,7 +316,72 @@ export class CarvedVigil extends CarvedSump {
     const sq = this.L.squareAt;
     for (const k of Object.keys(sq)) P('packed', ...sq[k], { edge: 0.8 });
     for (const b of this.buildings) P('boards', b.x0 + 0.2, b.x1 - 0.2, b.z0 + 0.2, b.z1 - 0.2, { edge: 0.05 });
-    for (let k = 0; k < N * N; k += 7) if (!Cv.walk[k] && Cv.dist[k] > 2 && vh(k, 17) < 0.12) { const i = k % N, j = (k - i) / N; Cc('ice', cellX(i), cellX(j), 1.2, { edge: 1.5, amount: 0.5 }); }
+    for (let k = 0; k < N * N; k += 14) if (!Cv.walk[k] && Cv.dist[k] > 2 && vh(k, 17) < 0.12) { const i = k % N, j = (k - i) / N; Cc('ice', cellX(i), cellX(j), 0.6, { edge: 1.5, amount: 0.5 }); }
+  }
+  get setPieces() { return ['fieldkitchen', 'riflechapel', 'gun', 'deadline']; }
+  setPiece(w, kind, x, z, R) {
+    const K = this.K, M = w.mats;
+    this.at(w, x, z);
+    if (kind === 'fieldkitchen') {
+      w.box(2.4, 1.8, 1.2, K.rust, x, 0.9, z);
+      w.box(1.2, 1.2, 1.2, K.iron, x, 1.8, z);
+      w.cyl(0.6, 0.6, 0.8, K.iron, x, 2.4, z, 8);
+      w.lights.push({ x, y: 2.4, z, color: 0xff6a2a, power: 2, range: 5, src: {} });
+      w.crate(x + 1.5, z + 1.5, 0.8); w.crate(x - 1.5, z - 1.5, 0.7);
+      w.solids.push({ x0: x - 1.2, x1: x + 1.2, z0: z - 0.6, z1: z + 0.6 });
+    } else if (kind === 'riflechapel') {
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; w.box(0.1, 1.2, 0.1, M.logDark, x + Math.cos(a) * 1.5, 0.6, z + Math.sin(a) * 1.5); }
+      w.box(0.8, 1.2, 0.8, K.concrete, x, 0.6, z);
+      candles(w, x, z, 5);
+      w.box(0.1, 1.5, 0.1, M.logDark, x + 2, 0.75, z);
+      w.box(0.4, 0.2, 0.4, K.iron, x + 2, 1.5, z);
+      w.ob(x, z, 2);
+    } else if (kind === 'gun') {
+      w.box(0.4, 0.4, 4, K.iron, x, 1.5, z);
+      w.cyl(0.2, 0.2, 3, K.iron, x, 1.5, z + 3, 8).rotation.x = Math.PI / 2;
+      for (const s of [-1, 1]) w.cyl(0.6, 0.6, 0.2, M.logDark, x + s * 1.5, 0.6, z, 12).rotation.z = Math.PI / 2;
+      w.box(1.5, 1.5, 1.5, M.logDark, x, 0.75, z);
+      w.crate(x + 2, z + 2, 0.6); w.crate(x - 2, z - 2, 0.6);
+      w.cyl(0.4, 0.4, 1.2, K.iron, x - 2.5, 0.6, z + 2.5, 8);
+      w.lights.push({ x: x - 2.5, y: 1.2, z: z + 2.5, color: 0xff6a2a, power: 3, range: 6, src: {} });
+      w.ob(x, z, 2.5);
+    } else { // deadline
+      for (let k = 0; k < 5; k++) {
+        const px = x + (k - 2) * 1.5, pz = z;
+        corpse(w, px, pz, R() * 6);
+        crows(w, px, pz, 1);
+      }
+      w.solids.push({ x0: x - 3, x1: x + 3, z0: z - 1, z1: z + 1 });
+    }
+  }
+  dressOutside(w) {
+    const Cv = this.Cv, K = this.K;
+    const V = (this.V ||= {
+      snow: new THREE.MeshLambertMaterial({ color: 0xdfe4ea, flatShading: true }),
+      bag: new THREE.MeshLambertMaterial({ color: 0xb8aa88, flatShading: true }),
+      wire: new THREE.MeshLambertMaterial({ color: 0x2a2826, flatShading: true })
+    });
+    for (let k = 0; k < N * N; k++) {
+      const d = Cv.dist[k]; if (d < 1 || d > 8) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j), q = vh(x, z, 31);
+      this.at(w, x, z);
+      if (d <= 2 && q < 0.12) {
+        const rot = vh(x, z, 5) * 0.4;
+        w.box(0.7, 0.22, 0.35, V.bag, x, 0.11, z, rot);
+        w.box(0.7, 0.22, 0.35, V.bag, x, 0.33, z, rot);
+      } else if (d >= 2 && d <= 5 && q < 0.08) {
+        w.box(0.1, 1, 0.1, V.wire, x, 0.5, z);
+        w.box(0.1, 1, 0.1, V.wire, x + 3, 0.5, z);
+        w.box(3, 0.05, 0.05, V.wire, x + 1.5, 0.8, z);
+        w.box(3, 0.05, 0.05, V.wire, x + 1.5, 0.5, z);
+      } else if (d >= 3 && d <= 7 && q > 0.985) {
+        for (let a = 0; a < 6; a++) { const ang = a / 6 * 6.28; w.rock(x + Math.cos(ang) * 1.2, z + Math.sin(ang) * 1.2, 0.4, true); }
+        w.box(1.5, 0.1, 1.5, V.wire, x, 0.05, z);
+      } else if (q >= 0.3 && q < 0.33) {
+        w.rock(x, z, 0.6, false);
+        w.box(0.8, 0.1, 0.8, V.snow, x, 0.6, z);
+      }
+    }
   }
 }
 
