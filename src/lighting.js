@@ -42,6 +42,14 @@ const SKIES = {
   r2a3: sky({ sunDir: [-0.4, 0.82, -0.4], sunColor: 0xd8c4ff, sun: 3.6, hemiColor: 0xa4a8dc, ground: 0x3a3452, hemi: 2.3, fog: 0x1a1630, fogNear: 34, fogFar: 100, bg: 0x0e0c1a, rays: 0.015, tone: 1.35 }),
   // the Crucible: lit red from below by the lava, embers in the air
   r2f: sky({ sunDir: [0.2, 0.7, -0.5], sunColor: 0xff8a4a, sun: 3.0, hemiColor: 0xa86a54, ground: 0x7a3418, hemi: 1.9, fog: 0x2a0e08, fogNear: 30, fogFar: 95, bg: 0x140604, rays: 0.012, tone: 1.4 }),
+  // the Forge Reaches (region 3): overcast blizzard daylight, cold and flat
+  r3a1: sky({ sunDir: [-0.25, 0.85, -0.45], sunColor: 0xdfe8f4, sun: 3.0, hemiColor: 0xb4c0cc, ground: 0x6a6e74, hemi: 2.1, fog: 0xa8b2bc, fogNear: 30, fogFar: 95, bg: 0x8a949e, rays: 0.004, tone: 1.15 }),
+  // the Gantries: high open grey sky, harder light, a bit warmer from the furnace seams
+  r3a2: sky({ sunDir: [-0.35, 0.75, -0.55], sunColor: 0xe8ecf0, sun: 3.8, hemiColor: 0xbcc4cc, ground: 0x6e7278, hemi: 2.3, fog: 0xb0b8c0, fogNear: 45, fogFar: 130, bg: 0x929aa2, rays: 0.006, tone: 1.2 }),
+  // the Foundry Nave: indoors and dark, lit orange by fire
+  r3a3: sky({ sunDir: [0.15, 0.8, -0.58], sunColor: 0xff9a5a, sun: 2.2, hemiColor: 0x8a6a54, ground: 0x4a2818, hemi: 1.6, fog: 0x1a0e08, fogNear: 24, fogFar: 80, bg: 0x0c0604, rays: 0.018, tone: 1.45 }),
+  // the Heart: storm, dark slate sky, cold blue-white light with an orange underglow
+  r3f: sky({ sunDir: [0.28, 0.72, -0.63], sunColor: 0xc8d4ff, sun: 2.8, hemiColor: 0x8a94a8, ground: 0x6a3418, hemi: 1.8, fog: 0x2a2e38, fogNear: 28, fogFar: 88, bg: 0x1a1c24, rays: 0.014, tone: 1.35 }),
 };
 const SHADOW_SIZE = { low: 1024, high: 2048 };
 const BOX = 18; // (half the sun's shadow box, metres: it follows you)

@@ -14,7 +14,8 @@ export const SURFACES = ['flag', 'dirt', 'grass', 'cobble'];
 // and below the Glass Wastes (region 2, the Sunless Deep): cave rock, ore gravel, cave moss and plank walkways in the
 // upper caves; carved flagstones, gravel, moss and seer-glass crystal in Glasshallow; basalt, cooled lava crust, ash
 // gravel and obsidian at the bottom
-export const TEXSETS = { surface: SURFACES, under: ['tile', 'grime', 'brick', 'flag'], cave: ['rock', 'gravel', 'moss', 'boards'], glass: ['flag', 'gravel', 'moss', 'crystal'], deep: ['basalt', 'crust', 'gravel', 'obsidian'] };
+export const TEXSETS = { surface: SURFACES, under: ['tile', 'grime', 'brick', 'flag'], cave: ['rock', 'gravel', 'moss', 'boards'], glass: ['flag', 'gravel', 'moss', 'crystal'], deep: ['basalt', 'crust', 'gravel', 'obsidian'],
+  trench: ['snow', 'packed', 'ice', 'boards'], hull: ['plate', 'grating', 'snow', 'ice'], nave: ['plate', 'soot', 'slag', 'grating'] };
 
 // ---------- drawing the textures (seeded, so they're the same every time) ----------
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -229,8 +230,80 @@ function drawObsidian() {
   for (let i = 0; i < 16; i++) { let x = Math.floor(r() * PX), y = Math.floor(r() * PX); for (let s = 0; s < 6; s++) { put(img, x, y, hex(0x8a90a8), 230, 1); x++; y--; } }
   c.putImageData(img, 0, 0); return cv;
 }
+// ---------- the Forge Reaches' (region 3) ----------
+// snow: bright but not pure white, pale blue-grey with soft drifts from noise, footprint dents, grey grit specks
+function drawSnow() {
+  const r = rng(0x3c71), { cv, c, img } = canvas(), n = tileNoise(r, 5), m = tileNoise(r, 12);
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) {
+    const a = n(x, y), b = m(x, y), k = 0.88 + a * 0.18 + (b - 0.5) * 0.08;
+    put(img, x, y, hex(0xc8d0d8), 180 + Math.floor(a * 70), k);
+  }
+  for (let i = 0; i < 8; i++) { const x = Math.floor(r() * PX), y = Math.floor(r() * PX); for (let s = 0; s < 4; s++) put(img, x + s, y, hex(0x9aa4ac), 140, 0.85); }
+  for (let i = 0; i < 60; i++) put(img, Math.floor(r() * PX), Math.floor(r() * PX), hex(0x6a7078), 120 + Math.floor(r() * 60));
+  c.putImageData(img, 0, 0); return cv;
+}
+// packed: trodden trench-floor snow, greyer and dirtier, brown-grey slush streaks
+function drawPacked() {
+  const r = rng(0x5d82), { cv, c, img } = canvas(), n = tileNoise(r, 7), m = tileNoise(r, 15);
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) {
+    const a = n(x, y), b = m(x, y), dirty = a > 0.55, k = 0.82 + b * 0.2;
+    put(img, x, y, hex(dirty ? 0x8a8e94 : 0x9a9ea4), 160 + Math.floor(b * 80), k);
+  }
+  for (let i = 0; i < 12; i++) { let x = Math.floor(r() * PX), y = Math.floor(r() * PX); for (let s = 0; s < 8 + r() * 6; s++) { put(img, x, y, hex(0x5a4e42), 100, 0.9); x += r() < 0.6 ? 1 : 0; y += r() < 0.4 ? 1 : -1; } }
+  c.putImageData(img, 0, 0); return cv;
+}
+// ice: glazed blue-white with long thin pale cracks and a few bright glints
+function drawIce() {
+  const r = rng(0x7e93), { cv, c, img } = canvas(), n = tileNoise(r, 4);
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) put(img, x, y, hex(0xa8c4d8), 190 + Math.floor(n(x, y) * 60), 0.9 + n(x, y) * 0.2);
+  for (let k = 0; k < 6; k++) { let x = Math.floor(r() * PX), y = Math.floor(r() * PX); for (let s = 0; s < 12 + r() * 8; s++) { put(img, x, y, hex(0xd0e4f0), 160, 1.1); x += r() < 0.5 ? 1 : 0; y += r() < 0.7 ? 1 : -1; } }
+  for (let i = 0; i < 14; i++) put(img, Math.floor(r() * PX), Math.floor(r() * PX), hex(0xe8f4ff), 255, 1.3);
+  c.putImageData(img, 0, 0); return cv;
+}
+// plate: the Anvil's iron skin, dark steel in big riveted panels (seams every 32 px, rivet dots along them), rust stains
+function drawPlate() {
+  const r = rng(0x9fa4), { cv, c, img } = canvas(), n = tileNoise(r, 6);
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) {
+    const a = n(x, y), seamX = x % 32 === 0, seamY = y % 32 === 0, seam = seamX || seamY;
+    put(img, x, y, hex(seam ? 0x2a2e32 : 0x4a4e54), seam ? 60 : 180 + Math.floor(a * 70), seam ? 1 : 0.85 + a * 0.25);
+  }
+  for (let y = 0; y < PX; y += 32) for (let x = 0; x < PX; x += 32) {
+    for (const [rx, ry] of [[4, 4], [28, 4], [4, 28], [28, 28]]) put(img, x + rx, y + ry, hex(0x6a6e72), 220, 1.2);
+  }
+  for (let i = 0; i < 10; i++) { const x = Math.floor(r() * PX), y = Math.floor(r() * PX); for (let s = 0; s < 6; s++) put(img, x, y + s, hex(0x8a5a3a), 80, 0.9); }
+  c.putImageData(img, 0, 0); return cv;
+}
+// grating: an iron floor grille, a grid of dark bars over a near-black gap below
+function drawGrating() {
+  const r = rng(0xb0b5), { cv, c, img } = canvas();
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) put(img, x, y, hex(0x0a0a0a), 40);
+  for (let y = 0; y < PX; y += 8) for (let x = 0; x < PX; x++) put(img, x, y, hex(0x3a3e42), 200, 1.1);
+  for (let x = 0; x < PX; x += 8) for (let y = 0; y < PX; y++) put(img, x, y, hex(0x2a2e32), 180);
+  c.putImageData(img, 0, 0); return cv;
+}
+// soot: black-brown soot and ash over stone, the odd orange ember speck
+function drawSoot() {
+  const r = rng(0xd1c6), { cv, c, img } = canvas(), n = tileNoise(r, 6), m = tileNoise(r, 14);
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) {
+    const a = n(x, y), b = m(x, y), k = 0.7 + a * 0.25 + (b - 0.5) * 0.1;
+    put(img, x, y, hex(a > 0.5 ? 0x2a2420 : 0x1a1612), 140 + Math.floor(b * 100), k);
+  }
+  for (let i = 0; i < 18; i++) put(img, Math.floor(r() * PX), Math.floor(r() * PX), hex(r() < 0.7 ? 0xff6a2a : 0xffaa4a), 200, 1.4);
+  c.putImageData(img, 0, 0); return cv;
+}
+// slag: lumpy dark slag with glassy black and rust-orange bits
+function drawSlag() {
+  const r = rng(0xf2d7), { cv, c, img } = canvas(), n = tileNoise(r, 5), m = tileNoise(r, 11);
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) {
+    const a = n(x, y), b = m(x, y), lumpy = a > 0.6, k = 0.75 + b * 0.3;
+    put(img, x, y, hex(lumpy ? 0x3a3430 : 0x2a2622), 160 + Math.floor(b * 80), k);
+  }
+  for (let i = 0; i < 24; i++) { const x = Math.floor(r() * PX), y = Math.floor(r() * PX), col = hex(r() < 0.5 ? 0x1a1a1e : 0x9a5a3a); put(img, x, y, col, 220, 1.2); if (r() < 0.4) put(img, x + 1, y, col, 200, 1.1); }
+  c.putImageData(img, 0, 0); return cv;
+}
 const DRAW = { flag: drawFlag, dirt: drawDirt, grass: drawGrass, cobble: drawCobble, tile: drawTile, brick: drawBrick, grime: drawGrime,
-  rock: drawRock, gravel: drawGravel, moss: drawMoss, boards: drawBoards, crystal: drawCrystal, basalt: drawBasalt, crust: drawCrust, obsidian: drawObsidian };
+  rock: drawRock, gravel: drawGravel, moss: drawMoss, boards: drawBoards, crystal: drawCrystal, basalt: drawBasalt, crust: drawCrust, obsidian: drawObsidian,
+  snow: drawSnow, packed: drawPacked, ice: drawIce, plate: drawPlate, grating: drawGrating, soot: drawSoot, slag: drawSlag };
 const TEXS = {};
 function tex(name) {
   if (TEXS[name]) return TEXS[name];
@@ -239,6 +312,7 @@ function tex(name) {
   t.colorSpace = THREE.SRGBColorSpace;
   return (TEXS[name] = t);
 }
+export const drawTexture = (name) => DRAW[name]();
 
 // the textured ground's material: Lambert as before, its colour times the blended textures
 const MATS = {};
