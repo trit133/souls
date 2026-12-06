@@ -7,6 +7,7 @@
 
 import './foes.js'; // (the deeper areas' own enemies join the enemy types)
 import './deepfoes.js'; // (and the Sunless Deep's)
+import './vigilfoes.js'; // (and the Forge Reaches')
 import './deepbosses.js'; // (its bosses join boss.js BOSSES)
 
 // enemy looks per area (merged over each type's model in enemies.js): every area dresses its own
@@ -87,8 +88,7 @@ Object.assign(AREAS, {
   r3a1: {
     id: 'r3a1', region: 'r3', name: 'The Vigil Line', kind: 'city', map: 'vigil', boss: 'hask', open: false, after: 'r2f',
     blurb: 'Frozen siege trenches at the Anvil\'s feet. The Vigil still holds the line, three hundred years after the war ended.',
-    // boss/mix are placeholders until region 3's enemies and Oskarr exist
-    mix: { flagellant: 3, castellan: 2, augur: 1.5, bellwarden: 0.5 }, look: {}, heavy: 'bellwarden', melee: ['flagellant', 'castellan'],
+    mix: { conscript: 4, mortar: 1.5, castellan: 1, bellwarden: 0.5 }, look: {}, heavy: 'bellwarden', melee: ['conscript'],
     loot: { drum: { common: 60, uncommon: 32, rare: 8 }, chest: { common: 10, uncommon: 45, rare: 45 }, hoard: { uncommon: 40, rare: 60 } },
   },
 });
