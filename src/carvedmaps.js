@@ -47,6 +47,7 @@ export const RECIPE = {
 };
 
 RECIPE.vigil = { ...RECIPE.sump, shapes: ['zigzag', 'zigzag', 'crater', 'fork', 'horseshoe'], width: { road: 5, lane: 4, causeway: 4 }, houses: [5, 8], houseSize: [5, 8], ruin: 0.6, sink: { shapes: ['zigzag', 'fork', 'horseshoe'], kinds: ['road'], depth: 2.4 } };
+RECIPE.gantry = { ...RECIPE.spire, shapes: ['switchback', 'switchback', 'pilgrim'], width: { road: 5.5, lane: 4, ramp: 5 }, houses: [5, 8], houseSize: [5, 8], ruin: 0.2 };
 
 // the carved layout as the city's plan (ward.js plan reads it): a big building's dividing wall well off its middle,
 // its doors kept clear of it
@@ -539,6 +540,39 @@ export class CarvedSpire extends Carved(Hill, 'spire', HILL, 0x5711a) {
   }
 }
 
+// ======================= THE GANTRIES =======================
+// the climb up the frozen colossus's leg and hull: iron plate, grating, scaffolds, snow
+export class CarvedGantry extends CarvedSpire {
+  plan() {
+    this.Cv = carve((this.seed * 7 + 0x6a771) >>> 0, RECIPE.gantry);
+    this.L = toPlan(this.Cv, HILL, (this.seed * 13 + 0x5eed) >>> 0);
+    this.L.shrines = { must: 'barrage', pool: ['elite', 'circle'] };
+    Hill.prototype.__proto__.plan.call(this);
+  }
+  get ground() { return 'gantry'; }
+  get sky() { return { hemi: 2.3, sun: 1.8, hemiColor: 0xbcc4cc, sunColor: 0xe8ecf0, fog: 0xb0b8c0 }; }
+  get edgeLook() { return 'iron'; }
+  get edgeIvy() { return 0; }
+  get scatter() { return [['crate', 6], ['rock', 4], ['bones', 3], ['crows', 2]]; }
+  paintGround(w) {
+    const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
+    // everything plate
+    P('plate', -50, 50, -50, 50, { amount: 0.9, edge: 3 });
+    // walkways: grating along the middle
+    for (const p of Cv.paths) {
+      for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('grating', q.x, q.z, q.w / 2 - 0.5, { edge: 0.8, amount: 0.8 }); }
+    }
+    // clearings: plate
+    for (const s of Cv.stops) Cc('plate', s.x, s.z, s.r * 0.7, { edge: 1.5, amount: 0.6 });
+    // snow drifts at path edges
+    for (const p of Cv.paths) {
+      for (let k = 1; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('snow', q.x, q.z, q.w / 2 + 0.5, { edge: 1.2, amount: 0.5 }); }
+    }
+    // ice patches
+    for (let k = 0; k < N * N; k += 14) if (!Cv.walk[k] && Cv.dist[k] > 2 && vh(k, 17) < 0.1) { const i = k % N, j = (k - i) / N; Cc('ice', cellX(i), cellX(j), 0.6, { edge: 1.5, amount: 0.5 }); }
+  }
+}
+
 // ======================= LANTERNHOLD =======================
 // ledges down the shaft, the rock wall black above each one; timber shacks along them, lamps on every road, the
 // glowing caps on the rock; down the descent, the pit's black drop in the middle (railed off: you can't fall)
@@ -721,6 +755,7 @@ export class CarvedGlass extends Carved(Glasshallow, 'glass', GLASSHALLOW, 0x61a
 }
 
 City.MAPS.spire = CarvedSpire;
+City.MAPS.gantry = CarvedGantry;
 City.MAPS.lanternhold = CarvedLantern;
 City.MAPS.wormways = CarvedWorm;
 City.MAPS.glasshallow = CarvedGlass;

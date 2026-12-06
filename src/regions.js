@@ -92,6 +92,13 @@ Object.assign(AREAS, {
     mix: { conscript: 4, mortar: 1.5, crawler: 1.2, sapper: 0.6 }, look: {}, heavy: 'sapper', melee: ['conscript', 'crawler'],
     loot: { drum: { common: 60, uncommon: 32, rare: 8 }, chest: { common: 10, uncommon: 45, rare: 45 }, hoard: { uncommon: 40, rare: 60 } },
   },
+  // (mix and boss are placeholders until the Gantries' own exist)
+  r3a2: {
+    id: 'r3a2', region: 'r3', name: 'The Gantries', kind: 'city', map: 'gantry', boss: 'hask', open: false, needs: ['gem_oskarr'],
+    blurb: 'The scaffolds and chain-lifts up the Anvil\'s leg and hull, the wind tearing at every walkway.',
+    mix: { conscript: 4, mortar: 1.5, crawler: 1.2, sapper: 0.6 }, look: {}, heavy: 'sapper', melee: ['conscript', 'crawler'],
+    loot: { drum: { common: 45, uncommon: 40, rare: 15 }, chest: { uncommon: 35, rare: 45, epic: 20 }, hoard: { epic: 70, legendary: 30 } },
+  },
 });
 
 // can this account deploy to the area: it's open, they carry every gem it needs, and the region before it is done

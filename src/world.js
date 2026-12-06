@@ -62,6 +62,8 @@ const GROUND = {
   spire: { walk: [0x5a5652, 0x4a4744], out: [0x1e1c1c, 0x2e2a2a], grid: 1.5, seam: 0.8, sub: 2 },
   // The Vigil Line (carvedmaps.js): frozen siege trenches, snow and packed ground
   vigil: { walk: [0xa8acb2, 0x96999e], out: [0x7a7e84, 0x8a8e94], tsub: 2, dressed: true, tex: { set: 'trench', walk: [0.2, 0.7, 0.1, 0], out: [0.85, 0.1, 0.05, 0] } },
+  // The Gantries (carvedmaps.js): iron plate, grating, snow and ice on the colossus's hull
+  gantry: { walk: [0x8a8e96, 0x787c84], out: [0x5a5e66, 0x6a6e76], tsub: 2, dressed: true, tex: { set: 'hull', walk: [0.55, 0.3, 0.15, 0], out: [0.4, 0.05, 0.45, 0.1] } },
 };
 // a visual-only random 0..1 from a position (never the world's rand: that stream lays out the levels)
 const vh = (x, z, k = 0) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
