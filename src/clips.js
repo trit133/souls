@@ -199,6 +199,7 @@ export const CARRIAGE = {
   rogue: { lean: 0.6, crouch: 0.9, armOut: 0.4 },
   brute: { lean: 0.45, crouch: 0.7 }, hulk: { lean: 0.45, crouch: 0.7 }, bellwarden: { lean: 0.4, crouch: 0.7 },
   wretch: { lean: 0.9, crouch: 1, headLevel: -0.1 }, flagellant: { lean: 0.5, crouch: 0.7 },
+  gargoyle: { lean: 1, crouch: 1, headLevel: -0.15, armOut: 0.4 }, cranearm: { lean: 0.45, crouch: 0.7 },
 };
 
 // The gait for anyone (an enemy, a boss, a teammate's or a host's puppet): its speed, the way it's going against the
