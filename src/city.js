@@ -55,7 +55,7 @@ export const ASHFALL = {
   shrines: { pool: ['elite', 'circle', 'altar'] },
 };
 // a shrine's colour by its kind (its crystal, beam, light and map dot)
-export const SHRINE_COLOR = { altar: 0xff3a2a, circle: 0xffc040, elite: 0xb060ff, valve: 0x5ae0b0, bells: 0xffd070, cart: 0xffa040, lantern: 0xffd890, prism: 0xb090ff, barrage: 0xff5a3a };
+export const SHRINE_COLOR = { altar: 0xff3a2a, circle: 0xffc040, elite: 0xb060ff, valve: 0x5ae0b0, bells: 0xffd070, cart: 0xffa040, lantern: 0xffd890, prism: 0xb090ff, barrage: 0xff5a3a, crane: 0xc8a060 };
 export const ARENAS = { hask: { theme: 'pit', name: 'The Penitent Pit', ground: 'arena' }, vael: { theme: 'cloister', name: 'The Cryo Cloister', ground: 'crypt' }, gorrath: { theme: 'forge', name: 'The Slag Foundry', ground: 'ash' },
   // the Sunless Deep's (dressed by deepbosses.js)
   lampking: { theme: 'lamp', name: 'The Undercroft', ground: 'deepArena' }, borer: { theme: 'nest', name: 'The Borer\'s Nest', ground: 'deepArena' }, hierophant: { theme: 'mirrors', name: 'The Hall of Mirrors', ground: 'glassArena' },
@@ -836,6 +836,7 @@ export class City {
       seal.song = song;
     }
     if (S.kind === 'cart') Object.assign(seal, this.buildCart(w, x, z, mod));
+    if (S.kind === 'crane') Object.assign(seal, this.buildCrane(w, x, z, mod));
     if (S.kind === 'lantern') Object.assign(seal, this.buildLanternHook(w, x, z, mod));
     if (S.kind === 'prism') Object.assign(seal, this.buildPrism(w, x, z, mod));
     if (S.kind === 'circle') {
@@ -890,6 +891,48 @@ export class City {
     w.add(g);
     const light = { x: way.x, y: 1.8, z: way.z, color: 0xffb050, power: 6, range: 8, src: {} }; w.lights.push(light);
     return { cart: { g, from: { x: way.x, z: way.z }, ang, len, prog: 0, light, lamp } };
+  }
+  // the Crane: three crated hull-plate loads hang from a small crane gantry on a short rail. Haul each along its rail
+  // to the drop-zone at the shrine; all three delivered breaks the shrine.
+  buildCrane(w, x, z, mod) {
+    const M = w.mats, posts = this.shrinePosts(w, x, z, mod, 7);
+    const loads = [];
+    for (const spot of posts) {
+      // rail from spot toward the shrine, ending 1.8 m from it
+      const ang = Math.atan2(x - spot.x, z - spot.z), dist = Math.hypot(x - spot.x, z - spot.z) - 1.8;
+      const len = Math.max(4, dist);
+      const side = { x: Math.cos(ang), z: -Math.sin(ang) };
+      // ground rails (like buildCart)
+      for (let k = 0; k <= len; k += 0.9) { const px = spot.x + Math.sin(ang) * k, pz = spot.z + Math.cos(ang) * k; this.at(w, px, pz); w.box(1.5, 0.08, 0.22, M.logDark, px, 0.04, pz, ang + Math.PI / 2); }
+      for (const s of [-1, 1]) for (let k = 0; k < len; k += 3) { const L = Math.min(3, len - k), px = spot.x + Math.sin(ang) * (k + L / 2) + side.x * s * 0.5, pz = spot.z + Math.cos(ang) * (k + L / 2) + side.z * s * 0.5; this.at(w, px, pz); w.box(0.07, 0.1, L, M.metal, px, 0.1, pz, ang); }
+      // overhead gantry: two iron posts at each end, beam between at 3 m
+      const ex = spot.x + Math.sin(ang) * len, ez = spot.z + Math.cos(ang) * len;
+      // (the posts stand just beyond each end of the run, clear of the crate)
+      for (const [px, pz] of [[spot.x - Math.sin(ang) * 0.9, spot.z - Math.cos(ang) * 0.9], [ex + Math.sin(ang) * 0.9, ez + Math.cos(ang) * 0.9]]) {
+        this.at(w, px, pz);
+        w.box(0.15, 3.2, 0.15, M.metal, px, 1.6, pz);
+        w.box(0.6, 0.08, 0.6, M.metal, px, 0.04, pz);
+      }
+      // beam at 3 m
+      const mx = (spot.x + ex) / 2, mz = (spot.z + ez) / 2;
+      this.at(w, mx, mz);
+      w.box(0.12, 0.12, len + 1.8, M.metal, mx, 3.2, mz, ang);
+      // crate hanging from trolley: chain + crate at ~1 m up
+      const g = new THREE.Group(); g.position.set(spot.x, w.floorAt(spot.x, spot.z), spot.z); g.rotation.y = ang; g.userData.noMerge = true; g.userData.noSettle = true;
+      // the trolley rides the beam; the chain and crate hang from a pivot under it (so the load swings from the beam)
+      const pivot = new THREE.Group(); pivot.position.y = 3.1; g.add(pivot);
+      const part = (W, H, D, m, px, py, pz, to = pivot) => { const o = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), m); o.position.set(px, py, pz); to.add(o); return o; };
+      part(0.4, 0.14, 0.3, M.rust, 0, 3.05, 0, g); // the trolley
+      // chain links (thin boxes)
+      for (let k = 0; k < 8; k++) part(0.05, 0.14, 0.05, M.metal, 0, -0.1 - k * 0.17, 0);
+      // crate: ~1.0 x 0.7 x 1.0, hanging about 1 m up
+      part(1.0, 0.7, 1.0, M.rust, 0, -1.75, 0);
+      part(1.04, 0.06, 1.04, M.metal, 0, -1.43, 0); // top band
+      part(1.04, 0.06, 1.04, M.metal, 0, -2.07, 0); // bottom band
+      w.add(g);
+      loads.push({ g, pivot, from: { x: spot.x, z: spot.z }, ang, len, prog: 0, done: false, swing: 0 });
+    }
+    return { crane: { loads } };
   }
   // the Lantern Run: a lit brazier somewhere out along the tunnels with a lantern on its hook; carry it to the shrine
   buildLanternHook(w, x, z, mod) {

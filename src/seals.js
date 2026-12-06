@@ -26,7 +26,7 @@ const BELL_COLORS = [0xff4a2a, 0xffd050, 0xb070ff]; // each bell its own colour,
 // the Sunless Deep's: the Ore Cart (push it home: faster with more pushing), the Lantern Run (carry the light home;
 // struck, you drop it; left on the floor it gutters out and goes back to its hook), the Prism (turn three mirrors a
 // notch a second until the beam runs home)
-const CART_REACH = 2.3, CART_SPEED = 1.5, CART_EVERY = 6, LANTERN_REACH = 1.4, LANTERN_HOME = 2.6, LANTERN_OUT = 8, LANTERN_EVERY = 7, MIRROR_REACH = 1.8, MIRROR_TURN = 1.0, PRISM_EVERY = 8;
+const CART_REACH = 2.3, CART_SPEED = 1.5, CART_EVERY = 6, CRANE_REACH = 2.0, CRANE_SPEED = 1.3, CRANE_EVERY = 7, LANTERN_REACH = 1.4, LANTERN_HOME = 2.6, LANTERN_OUT = 8, LANTERN_EVERY = 7, MIRROR_REACH = 1.8, MIRROR_TURN = 1.0, PRISM_EVERY = 8;
 
 const rgb = (hex) => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
 
@@ -54,6 +54,7 @@ export class Seals {
       if (s.def.valves) this.drawValves(s, dt);
       if (s.def.song) this.drawBells(s, dt);
       if (s.def.cart) this.drawCart(s, dt);
+      if (s.def.crane) this.drawCrane(s, dt);
       if (s.def.lantern) this.drawLantern(s, dt);
       if (s.def.prism) this.drawPrism(s, dt);
       if (s.def.posts) this.drawFlares(s, dt);
@@ -119,6 +120,31 @@ export class Seals {
         if ((s.spawnT = (s.spawnT ?? 2) - dt) <= 0) { s.spawnT = CART_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
         if (C.prog >= C.len) this.breakSeal(s);
         else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', c: Math.round(C.prog * 10) / 10 });
+      } else if (d.kind === 'crane') {
+        const CR = d.crane;
+        let anyHauling = false;
+        for (const L of CR.loads) {
+          if (L.done) continue;
+          const lx = L.from.x + Math.sin(L.ang) * L.prog, lz = L.from.z + Math.cos(L.ang) * L.prog;
+          const haulers = g.allPlayers().filter((p) => p.alive && Math.hypot(p.pos.x - lx, p.pos.z - lz) < CRANE_REACH).length;
+          if (haulers) {
+            anyHauling = true;
+            L.prog = Math.min(L.len, L.prog + dt * CRANE_SPEED * (1 + (haulers - 1) * 0.4));
+            L.swing = Math.min(0.4, (L.swing || 0) + dt * 0.3);
+            if (L.prog >= L.len) {
+              L.done = true; g.audio.play('slam', 0.7);
+              const ex = L.from.x + Math.sin(L.ang) * L.len, ez = L.from.z + Math.cos(L.ang) * L.len;
+              g.impact?.(ex, ez, 3, 0.8);
+            }
+          } else {
+            L.swing = Math.max(0, (L.swing || 0) - dt * 0.5);
+          }
+        }
+        if (s.state === 'idle' && anyHauling) this.start(s);
+        if (s.state !== 'active') continue;
+        if ((s.spawnT = (s.spawnT ?? 2) - dt) <= 0) { s.spawnT = CRANE_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
+        if (CR.loads.every((L) => L.done)) this.breakSeal(s);
+        else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', cr: CR.loads.map((L) => Math.round(L.prog * 10) / 10) });
       } else if (d.kind === 'lantern') {
         const L = d.lantern, ps = g.allPlayers().filter((p) => p.alive);
         if (L.state === 'hook' || L.state === 'floor') {
@@ -185,7 +211,7 @@ export class Seals {
     s.state = 'active';
     const g = this.game;
     g.audio.play('fog');
-    g.ui.toast({ circle: 'HOLD THE UPLINK', valve: 'OPEN THE FLOOD VALVES', bells: 'RING THE BELLS AS THE CHOIR SINGS', cart: 'PUSH THE ORE CART HOME', lantern: 'BRING THE LIGHT TO THE SHRINE', prism: 'TURN THE MIRRORS · BEND THE LIGHT HOME', barrage: 'LIGHT THE FLARES · CALL THE GUNS' }[s.def.kind] || 'DESTROY THE HERETIC IDOLS', 2.2);
+    g.ui.toast({ circle: 'HOLD THE UPLINK', valve: 'OPEN THE FLOOD VALVES', bells: 'RING THE BELLS AS THE CHOIR SINGS', cart: 'PUSH THE ORE CART HOME', crane: 'HAUL THE LOADS TO THE DROP', lantern: 'BRING THE LIGHT TO THE SHRINE', prism: 'TURN THE MIRRORS · BEND THE LIGHT HOME', barrage: 'LIGHT THE FLARES · CALL THE GUNS' }[s.def.kind] || 'DESTROY THE HERETIC IDOLS', 2.2);
     if (s.def.song) { s.step = 0; s.playT = BELL_EVERY - 1.2; } // (the choir starts at once)
     if (!net && g.mp.active && !g.isGuest) g.mp.sendAll({ t: 'seal', i: s.def.i, s: 'a' });
   }
@@ -242,6 +268,7 @@ export class Seals {
       if (s.state === 'idle') this.start(s, true);
       if (d.v) d.v.forEach((p, k) => { const v = s.def.valves?.[k]; if (v && !v.done) v.prog = p; });
       else if (d.c != null) s.def.cart.prog = d.c;
+      else if (d.cr) d.cr.forEach((v, k) => { const L = s.def.crane?.loads[k]; if (L) { L.prog = v; if (v >= L.len) L.done = true; } });
       else if (d.L) { const L = s.def.lantern; [L.state, L.x, L.z] = d.L; }
       else if (d.m) d.m.forEach((n, k) => { if (s.def.prism.mirrors[k]) s.def.prism.mirrors[k].notch = n; });
       else s.prog = d.p;
@@ -416,6 +443,27 @@ export class Seals {
     if (moving && Math.random() < dt * 14) g.fx.dust({ x: at.x, z: at.z }, 2, 0.6);
     if (s.state === 'broken' && !C.spilled) { C.spilled = true; g.fx.burst({ x: at.x, y: 1.2 + w.floorAt(at.x, at.z), z: at.z }, 30, [1, 0.7, 0.3], 4, 0.8, 0.3); }
   }
+  // the crane loads: position each crate along its rail, swing it while hauling, drop it when done
+  drawCrane(s, dt) {
+    const d = s.def, CR = d.crane, w = this.world, g = this.game;
+    for (const L of CR.loads) {
+      if (L.done && L.dropped) { L.g.visible = false; continue; }
+      const px = L.from.x + Math.sin(L.ang) * L.prog, pz = L.from.z + Math.cos(L.ang) * L.prog;
+      if (L.done) {
+        // animate the crate falling
+        L.dropT = (L.dropT || 0) + dt;
+        if (L.dropT > 0.5) { L.dropped = true; L.g.visible = false; continue; }
+        L.g.position.set(px, w.floorAt(px, pz) - L.dropT * 4, pz);
+      } else {
+        L.g.position.set(px, w.floorAt(px, pz), pz);
+      }
+      // swing the crate
+      L.pivot.rotation.x = Math.sin(g.time * 3) * (L.swing || 0); // (along the rail, from the beam)
+      // dust while moving
+      const moving = L.prog > (L.last ?? 0) + 1e-4; L.last = L.prog;
+      if (moving && Math.random() < dt * 10) g.fx.dust({ x: px, z: pz }, 1, 0.5);
+    }
+  }
   // the lantern: on its hook, in the carrier's hand (its light going with them), or guttering on the floor
   drawLantern(s, dt) {
     const L = s.def.lantern, w = this.world, g = this.game;
@@ -472,6 +520,7 @@ export class Seals {
       }
       if (d.kind === 'bells') return `STRIKE THE BELLS AS THE CHOIR SINGS · ${s.step || 0}/${d.song.length}`;
       if (d.kind === 'cart') return `PUSH THE ORE CART HOME · ${Math.round(d.cart.prog / d.cart.len * 100)}%`;
+      if (d.kind === 'crane') return `HAUL THE LOADS · ${d.crane.loads.filter((L) => L.done).length}/3`;
       if (d.kind === 'lantern') return d.lantern.state === 'carried' ? (d.lantern.who === p ? 'CARRY THE LANTERN TO THE SHRINE · DON\'T GET HIT' : 'GUARD THE LANTERN-BEARER') : d.lantern.state === 'floor' ? `PICK UP THE LANTERN · ${Math.ceil(d.lantern.t)}s` : 'FETCH THE LANTERN FROM ITS HOOK';
       if (d.kind === 'prism') { const at = d.prism.mirrors.find((m) => Math.hypot(p.pos.x - m.x, p.pos.z - m.z) < MIRROR_REACH); return `TURN THE MIRRORS · ${d.prism.mirrors.filter((m) => m.notch === m.want).length}/3 RIGHT${at ? ' · TURNING' : ' · STAND AT A MIRROR'}`; }
     }

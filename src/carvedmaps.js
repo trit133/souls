@@ -546,7 +546,7 @@ export class CarvedGantry extends CarvedSpire {
   plan() {
     this.Cv = carve((this.seed * 7 + 0x6a771) >>> 0, RECIPE.gantry);
     this.L = toPlan(this.Cv, HILL, (this.seed * 13 + 0x5eed) >>> 0);
-    this.L.shrines = { must: 'barrage', pool: ['elite', 'circle'] };
+    this.L.shrines = { must: 'crane', pool: ['valve', 'bells'] };
     Hill.prototype.__proto__.plan.call(this);
   }
   get ground() { return 'gantry'; }
