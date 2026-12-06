@@ -82,6 +82,17 @@ Object.assign(AREAS, {
   },
 });
 
+// ---------- Region 3: The Forge Reaches (placeholder enemies and boss until region 3's own exist) ----------
+Object.assign(AREAS, {
+  r3a1: {
+    id: 'r3a1', region: 'r3', name: 'The Vigil Line', kind: 'city', map: 'vigil', boss: 'hask', open: false, after: 'r2f',
+    blurb: 'Frozen siege trenches at the Anvil\'s feet. The Vigil still holds the line, three hundred years after the war ended.',
+    // boss/mix are placeholders until region 3's enemies and Oskarr exist
+    mix: { flagellant: 3, castellan: 2, augur: 1.5, bellwarden: 0.5 }, look: {}, heavy: 'bellwarden', melee: ['flagellant', 'castellan'],
+    loot: { drum: { common: 60, uncommon: 32, rare: 8 }, chest: { common: 10, uncommon: 45, rare: 45 }, hoard: { uncommon: 40, rare: 60 } },
+  },
+});
+
 // can this account deploy to the area: it's open, they carry every gem it needs, and the region before it is done
 // if it's a region's first (data: the account's, or none for a guest, who can only take the first area)
 export const missingGems = (A, data) => (A.needs || []).filter((g) => !data?.gems?.[g]);

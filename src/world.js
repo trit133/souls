@@ -60,6 +60,8 @@ const GROUND = {
   sump: { walk: [0x3a3e38, 0x2e322d], out: [0x0e100e, 0x1a1d19], wall: true, grid: 2, seam: 0.78, sub: 2 },
   // Saint Orsk's Spire (spire.js): worn flagstones, pale and cold, the ground outside them dark ash and old graves
   spire: { walk: [0x5a5652, 0x4a4744], out: [0x1e1c1c, 0x2e2a2a], grid: 1.5, seam: 0.8, sub: 2 },
+  // The Vigil Line (carvedmaps.js): frozen siege trenches, snow and packed ground
+  vigil: { walk: [0xa8acb2, 0x96999e], out: [0x7a7e84, 0x8a8e94], tsub: 2, dressed: true, tex: { set: 'trench', walk: [0.2, 0.7, 0.1, 0], out: [0.85, 0.1, 0.05, 0] } },
 };
 // a visual-only random 0..1 from a position (never the world's rand: that stream lays out the levels)
 const vh = (x, z, k = 0) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };

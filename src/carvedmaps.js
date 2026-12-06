@@ -46,6 +46,8 @@ export const RECIPE = {
     houseKind: () => 'house' },
 };
 
+RECIPE.vigil = { ...RECIPE.sump, shapes: ['zigzag', 'zigzag', 'crater', 'fork', 'horseshoe'], width: { road: 5, lane: 4, causeway: 4 }, houses: [5, 8], houseSize: [5, 8], ruin: 0.6, sink: { shapes: ['zigzag', 'fork', 'horseshoe'], kinds: ['road'], depth: 2.4 } };
+
 // the carved layout as the city's plan (ward.js plan reads it): a big building's dividing wall well off its middle,
 // its doors kept clear of it
 function toPlan(Cv, base, seed) {
@@ -281,6 +283,34 @@ export class CarvedSump extends Carved(ProcSump, 'sump', CUT, 0x50b1) {
       const m = w.cyl(0.6, 0.6, 5, K.rustDk, x, 1.6, z, 8); m.rotation.z = Math.PI / 2; m.rotation.y = 0.2;
       w.solids.push({ x0: x - 2.6, x1: x + 2.6, z0: z - 1.2, z1: z + 1.2 }); corpse(w, x + 2, z + 2, R() * 6);
     }
+  }
+}
+
+// ======================= THE VIGIL LINE =======================
+export class CarvedVigil extends CarvedSump {
+  plan() {
+    this.Cv = carve((this.seed * 7 + 0x71611) >>> 0, RECIPE.vigil);
+    this.L = toPlan(this.Cv, CUT, (this.seed * 13 + 0x5eed) >>> 0);
+    ProcSump.prototype.__proto__.plan.call(this);
+  }
+  get ground() { return 'vigil'; }
+  isWater() { return false; }
+  paintGround(w) {
+    const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
+    P('snow', -50, 50, -50, 50, { amount: 0.9, edge: 3 });
+    for (const p of Cv.paths) {
+      if (p.kind === 'road') {
+        for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('packed', q.x, q.z, q.w / 2, { edge: 0.8, amount: 0.8 }); }
+        for (let k = 1; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('boards', q.x, q.z, q.w / 4, { edge: 0.4, amount: 0.6 }); }
+      } else {
+        for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('packed', q.x, q.z, q.w / 2, { edge: 0.8, amount: 0.7 }); }
+      }
+    }
+    for (const s of Cv.stops) Cc('packed', s.x, s.z, s.r * 0.7, { edge: 2, amount: 0.6 });
+    const sq = this.L.squareAt;
+    for (const k of Object.keys(sq)) P('packed', ...sq[k], { edge: 0.8 });
+    for (const b of this.buildings) P('boards', b.x0 + 0.2, b.x1 - 0.2, b.z0 + 0.2, b.z1 - 0.2, { edge: 0.05 });
+    for (let k = 0; k < N * N; k += 7) if (!Cv.walk[k] && Cv.dist[k] > 2 && vh(k, 17) < 0.12) { const i = k % N, j = (k - i) / N; Cc('ice', cellX(i), cellX(j), 1.2, { edge: 1.5, amount: 0.5 }); }
   }
 }
 
@@ -561,3 +591,4 @@ City.MAPS.glasshallow = CarvedGlass;
 
 City.MAPS.ward = CarvedWard;
 City.MAPS.sump = CarvedSump;
+City.MAPS.vigil = CarvedVigil;
