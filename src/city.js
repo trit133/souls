@@ -58,7 +58,9 @@ export const ASHFALL = {
 export const SHRINE_COLOR = { altar: 0xff3a2a, circle: 0xffc040, elite: 0xb060ff, valve: 0x5ae0b0, bells: 0xffd070, cart: 0xffa040, lantern: 0xffd890, prism: 0xb090ff, barrage: 0xff5a3a };
 export const ARENAS = { hask: { theme: 'pit', name: 'The Penitent Pit', ground: 'arena' }, vael: { theme: 'cloister', name: 'The Cryo Cloister', ground: 'crypt' }, gorrath: { theme: 'forge', name: 'The Slag Foundry', ground: 'ash' },
   // the Sunless Deep's (dressed by deepbosses.js)
-  lampking: { theme: 'lamp', name: 'The Undercroft', ground: 'deepArena' }, borer: { theme: 'nest', name: 'The Borer\'s Nest', ground: 'deepArena' }, hierophant: { theme: 'mirrors', name: 'The Hall of Mirrors', ground: 'glassArena' } };
+  lampking: { theme: 'lamp', name: 'The Undercroft', ground: 'deepArena' }, borer: { theme: 'nest', name: 'The Borer\'s Nest', ground: 'deepArena' }, hierophant: { theme: 'mirrors', name: 'The Hall of Mirrors', ground: 'glassArena' },
+  // the Vigil Line's (dressed by vigilboss.js)
+  oskarr: { theme: 'pit', name: 'The Command Dugout', ground: 'arena' } };
 
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
