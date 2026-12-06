@@ -672,6 +672,89 @@ export class CarvedGantry extends CarvedSpire {
       w.ob(x, z, 1.5);
     }
   }
+  // ---------- building overrides: iron hull-houses, no church glass ----------
+  buildingMats(w, b) {
+    const K = this.K, G = this.G;
+    return {
+      nave: { wall: G.iron, trim: G.rust },
+      foundry: { wall: K.lead, trim: G.rust },
+      augury: { wall: G.iron, trim: G.rust },
+      chapelet: { wall: G.iron, trim: K.lead },
+      cells: { wall: G.iron, trim: K.lead },
+      reliquary: { wall: G.iron, trim: K.lead },
+      ossuary: { wall: G.iron, trim: K.lead },
+      hostel: { wall: G.iron, trim: K.lead },
+      scriptorium: { wall: G.iron, trim: K.lead },
+      tunnel: { wall: K.basalt, trim: K.basalt },
+    }[b.kind] || { wall: G.iron, trim: K.lead };
+  }
+  windowMat(w, b, lit) {
+    const K = this.K, M = w.mats;
+    if (b.kind === 'tunnel') return K.basalt;
+    return lit ? K.fire : M.logDark;
+  }
+  decorateBuilding(w, b, segs, wall, trim) {
+    const G = this.G;
+    for (const s of segs) {
+      if (!s.outer || s.door) continue;
+      const out = s.outer === 's' || s.outer === 'e' ? 1 : -1, face = s.line + out * 0.29;
+      const put = (a0, a1, y0, y1, mat, depth = 0.08) => { const len = a1 - a0, hh = y1 - y0, mid = (a0 + a1) / 2; if (len <= 0.02 || hh <= 0.02) return; this.into(w, b.tall, () => (s.alongX ? w.box(len, hh, depth, mat, mid, y0 + hh / 2, face) : w.box(depth, hh, len, mat, face, y0 + hh / 2, mid))); };
+      // rivet strips along the bottom and top of each wall
+      put(s.a0, s.a1, 0, 0.2, G.rust, 0.12);
+      put(s.a0, s.a1, b.h - 0.2, b.h, G.rust, 0.12);
+    }
+  }
+  roofDetail(w, b, W, D) {
+    const K = this.K, G = this.G, y = b.h + 0.3, cx = b.cx, cz = b.cz;
+    if (b.kind === 'tunnel') { w.box(W + 0.6, 0.6, D + 0.4, K.basalt, cx, y, cz); return; }
+    if (b.kind === 'nave') {
+      // Lift House: flat iron roof with snow, tall pulley frame with chains
+      w.box(W + 0.2, 0.15, D + 0.2, G.iron, cx, y + 0.07, cz);
+      w.box(W + 0.3, 0.15, D + 0.3, G.snow, cx, y + 0.22, cz);
+      // two iron uprights + beam
+      const ux = cx - 1.2, uz = cz, uy = y + 0.3;
+      this.into(w, b.tall, () => {
+        w.box(0.2, 4, 0.2, G.iron, ux, uy + 2, uz);
+        w.box(0.2, 4, 0.2, G.iron, ux + 2.4, uy + 2, uz);
+        w.box(2.8, 0.2, 0.2, G.iron, ux + 1.2, uy + 4.1, uz);
+        // chains hanging from beam
+        w.box(0.06, 2.5, 0.06, G.chain, ux + 0.6, uy + 2.8, uz);
+        w.box(0.06, 2.5, 0.06, G.chain, ux + 1.8, uy + 2.8, uz);
+      });
+      return;
+    }
+    if (b.kind === 'foundry') {
+      // Rivet Works: flat lead roof with snow, two short smokestacks with fire tops
+      w.box(W + 0.2, 0.15, D + 0.2, K.lead, cx, y + 0.07, cz);
+      w.box(W + 0.3, 0.15, D + 0.3, G.snow, cx, y + 0.22, cz);
+      for (const t of [0.3, 0.7]) {
+        this.into(w, b.tall, () => {
+          w.cyl(0.4, 0.5, 2.5, K.lead, b.x0 + W * t, y + 1.5, b.z0 + D * 0.4, 8);
+          w.cyl(0.45, 0.45, 0.2, K.fire, b.x0 + W * t, y + 2.8, b.z0 + D * 0.4, 8);
+        });
+      }
+      return;
+    }
+    if (b.kind === 'augury') {
+      // Signal House: flat iron roof with snow, tall iron mast with red lamp at top
+      w.box(W + 0.2, 0.15, D + 0.2, G.iron, cx, y + 0.07, cz);
+      w.box(W + 0.3, 0.15, D + 0.3, G.snow, cx, y + 0.22, cz);
+      this.into(w, b.tall, () => {
+        w.cyl(0.08, 0.1, 5, G.iron, cx, y + 2.7, cz, 6);
+        w.cyl(0.25, 0.25, 0.3, K.glassRed, cx, y + 5.3, cz, 8);
+      });
+      return;
+    }
+    // houses (chapelet, cells, reliquary, ossuary, hostel, scriptorium): flat iron roof with snow + vent stack
+    w.box(W + 0.2, 0.15, D + 0.2, G.iron, cx, y + 0.07, cz);
+    w.box(W + 0.3, 0.15, D + 0.3, G.snow, cx, y + 0.22, cz);
+    // small vent stack with faint orange top
+    const vx = b.x1 - 1, vz = b.z0 + 1;
+    this.into(w, b.tall, () => {
+      w.cyl(0.1, 0.1, 0.8, G.iron, vx, y + 0.7, vz, 6);
+      w.cyl(0.12, 0.12, 0.08, K.fire, vx, y + 1.14, vz, 6);
+    });
+  }
 }
 
 // ======================= LANTERNHOLD =======================
