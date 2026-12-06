@@ -562,8 +562,322 @@ function drawDeep(canvas, region, areas) {
   });
 }
 
+// The Forge Reaches (region 3): a snow waste with the Anvil — a vast iron colossus frozen mid-stride — at its centre.
+// Siege works (trenches, wire, craters) at its feet; each area is marked: trenches + flares, scaffolds, hull opening,
+// and the engine-heart's glow on its back.
+function drawForge(canvas, region, areas) {
+  cached(canvas, 'region:' + region.id + ':' + areas.map((a) => a.id).join(), (c) => {
+    const W = MAP_W, H = MAP_H, r = rand(7741), N = noise(9182);
+    const A = areas.map((a) => [a.x * W, a.y * H]);
+
+    // --- the snow waste ground ---
+    // base: blue-grey white with soft noise drifts
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+      const n = N.fbm(x / W * 6, y / H * 6);
+      const drift = N.fbm(x / W * 12 + 3.7, y / H * 12 + 1.3, 3);
+      const base = 175 + n * 40 + drift * 20;
+      const blue = base + 8, grey = base + 4, red = base - 2;
+      c.fillStyle = `rgb(${red|0},${grey|0},${blue|0})`;
+      c.fillRect(x, y, 2, 2);
+    }
+    // darker wind streaks across the snow
+    for (let k = 0; k < 60; k++) {
+      const sx = r() * W, sy = r() * H, len = 40 + r() * 120, ang = -0.3 + (r() - 0.5) * 0.4;
+      c.strokeStyle = `rgba(100,110,125,${0.15 + r() * 0.15})`;
+      c.lineWidth = 1 + r() * 1.5;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      for (let q = 1; q <= 6; q++) {
+        c.lineTo(sx + Math.cos(ang) * len * q / 6, sy + Math.sin(ang) * len * q / 6 + (r() - 0.5) * 4);
+      }
+      c.stroke();
+    }
+    // soft noise drifts (raised snow ridges)
+    for (let k = 0; k < 30; k++) {
+      const dx = r() * W, dy = r() * H, rw = 20 + r() * 60, rh = 4 + r() * 8;
+      c.fillStyle = `rgba(210,215,225,${0.2 + r() * 0.15})`;
+      c.beginPath(); c.ellipse(dx, dy, rw, rh, (r() - 0.5) * 0.5, 0, Math.PI * 2); c.fill();
+    }
+
+    // --- the Anvil: the great iron colossus, seen from above, frozen mid-stride ---
+    // It faces roughly from lower-left to upper-right. Body centre around (0.48, 0.48).
+    const bodyCx = W * 0.48, bodyCy = H * 0.48;
+    const bodyAng = -0.5; // slight angle, facing upper-right
+
+    // Long shadow falling to the lower-right
+    c.save();
+    c.translate(bodyCx, bodyCy);
+    c.rotate(bodyAng);
+    // shadow: a large dark shape offset to the right and down
+    c.fillStyle = 'rgba(30,35,50,0.35)';
+    c.beginPath();
+    c.ellipse(80, 60, 180, 50, 0.3, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.ellipse(120, 90, 100, 30, 0.2, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
+    // The hull/body: a long dark iron mass
+    c.save();
+    c.translate(bodyCx, bodyCy);
+    c.rotate(bodyAng);
+
+    // Main hull body — elongated dark iron shape
+    c.fillStyle = '#1a1c20';
+    c.beginPath();
+    c.moveTo(-160, -30); c.lineTo(-120, -55); c.lineTo(60, -60); c.lineTo(140, -45);
+    c.lineTo(160, -20); c.lineTo(160, 20); c.lineTo(140, 45); c.lineTo(60, 55);
+    c.lineTo(-120, 50); c.lineTo(-160, 25);
+    c.closePath();
+    c.fill();
+    // darker top plate
+    c.fillStyle = '#12141a';
+    c.beginPath();
+    c.moveTo(-140, -25); c.lineTo(-100, -48); c.lineTo(50, -52); c.lineTo(130, -38);
+    c.lineTo(145, -15); c.lineTo(145, 10); c.lineTo(130, 35); c.lineTo(50, 45);
+    c.lineTo(-100, 42); c.lineTo(-140, 20);
+    c.closePath();
+    c.fill();
+
+    // Bowed head at the front (left side)
+    c.fillStyle = '#1e2026';
+    c.beginPath();
+    c.moveTo(-160, -20); c.lineTo(-200, -15); c.lineTo(-220, -5); c.lineTo(-220, 8);
+    c.lineTo(-200, 15); c.lineTo(-160, 20);
+    c.closePath();
+    c.fill();
+    // head crown/ridge
+    c.fillStyle = '#2a2c32';
+    c.beginPath();
+    c.moveTo(-190, -12); c.lineTo(-210, -6); c.lineTo(-215, 0); c.lineTo(-210, 6); c.lineTo(-190, 10);
+    c.closePath();
+    c.fill();
+
+    // Planted leg (lower, near body)
+    c.fillStyle = '#16181e';
+    c.beginPath();
+    c.moveTo(-40, 40); c.lineTo(-55, 80); c.lineTo(-45, 110); c.lineTo(-25, 115);
+    c.lineTo(-10, 100); c.lineTo(-15, 70); c.lineTo(-20, 42);
+    c.closePath();
+    c.fill();
+    // foot
+    c.fillStyle = '#0e1014';
+    c.beginPath();
+    c.ellipse(-30, 118, 18, 8, 0.1, 0, Math.PI * 2);
+    c.fill();
+
+    // Raised leg (upper, with shadow offset)
+    // shadow of raised leg
+    c.fillStyle = 'rgba(20,25,35,0.3)';
+    c.beginPath();
+    c.moveTo(20, 30); c.lineTo(40, 55); c.lineTo(55, 85); c.lineTo(70, 95);
+    c.lineTo(85, 80); c.lineTo(75, 50); c.lineTo(50, 28);
+    c.closePath();
+    c.fill();
+    // the raised leg itself
+    c.fillStyle = '#1a1e24';
+    c.beginPath();
+    c.moveTo(10, 20); c.lineTo(25, 50); c.lineTo(35, 75); c.lineTo(50, 82);
+    c.lineTo(60, 70); c.lineTo(55, 45); c.lineTo(35, 18);
+    c.closePath();
+    c.fill();
+    // raised foot
+    c.fillStyle = '#101216';
+    c.beginPath();
+    c.ellipse(52, 84, 14, 6, -0.3, 0, Math.PI * 2);
+    c.fill();
+
+    // Shoulder/arm structures
+    c.fillStyle = '#1e2228';
+    c.beginPath();
+    c.moveTo(-80, -50); c.lineTo(-100, -70); c.lineTo(-85, -85); c.lineTo(-60, -75); c.lineTo(-55, -55);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(40, -45); c.lineTo(55, -65); c.lineTo(75, -72); c.lineTo(85, -58); c.lineTo(70, -42);
+    c.closePath();
+    c.fill();
+
+    // Back plate (where the engine-heart sits)
+    c.fillStyle = '#222630';
+    c.beginPath();
+    c.ellipse(60, -10, 45, 30, 0.1, 0, Math.PI * 2);
+    c.fill();
+
+    // --- Glowing furnace-channel seams (thin orange lines) ---
+    c.strokeStyle = 'rgba(255,120,30,0.7)';
+    c.lineWidth = 1.5;
+    // longitudinal seams
+    c.beginPath(); c.moveTo(-150, -10); c.lineTo(150, -12); c.stroke();
+    c.beginPath(); c.moveTo(-140, 15); c.lineTo(140, 18); c.stroke();
+    c.beginPath(); c.moveTo(-130, -35); c.lineTo(120, -38); c.stroke();
+    c.beginPath(); c.moveTo(-120, 38); c.lineTo(130, 35); c.stroke();
+    // cross seams
+    c.beginPath(); c.moveTo(-80, -50); c.lineTo(-80, 45); c.stroke();
+    c.beginPath(); c.moveTo(0, -55); c.lineTo(0, 50); c.stroke();
+    c.beginPath(); c.moveTo(80, -50); c.lineTo(80, 48); c.stroke();
+    // head seam
+    c.strokeStyle = 'rgba(255,90,20,0.6)';
+    c.beginPath(); c.moveTo(-180, -8); c.lineTo(-210, -2); c.stroke();
+    c.beginPath(); c.moveTo(-180, 8); c.lineTo(-210, 4); c.stroke();
+
+    // Glow along seams
+    c.strokeStyle = 'rgba(255,150,50,0.2)';
+    c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-150, -10); c.lineTo(150, -12); c.stroke();
+    c.beginPath(); c.moveTo(-140, 15); c.lineTo(140, 18); c.stroke();
+
+    c.restore(); // end colossus transform
+
+    // --- Siege works around the feet (near area 0) ---
+    const siegeX = A[0][0], siegeY = A[0][1];
+
+    // Zig-zag trench lines
+    for (let t = 0; t < 3; t++) {
+      c.strokeStyle = '#1a1a1e';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      const baseY = siegeY - 30 + t * 25;
+      for (let k = 0; k <= 10; k++) {
+        const px = siegeX - 100 + k * 20;
+        const py = baseY + (k % 2 ? -8 : 8) + (r() - 0.5) * 4;
+        k === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+      }
+      c.stroke();
+      // lighter edge on trenches
+      c.strokeStyle = 'rgba(80,85,95,0.4)';
+      c.lineWidth = 0.8;
+      c.stroke();
+    }
+
+    // Barbed-wire hatching (rows of thin diagonal lines)
+    for (let row = 0; row < 4; row++) {
+      const wy = siegeY - 40 + row * 18;
+      for (let k = 0; k < 20; k++) {
+        const wx = siegeX - 90 + k * 10 + (r() - 0.5) * 4;
+        c.strokeStyle = 'rgba(40,40,45,0.6)';
+        c.lineWidth = 0.7;
+        c.beginPath();
+        c.moveTo(wx, wy); c.lineTo(wx + 3, wy - 4);
+        c.moveTo(wx, wy); c.lineTo(wx - 3, wy - 4);
+        c.stroke();
+      }
+    }
+
+    // Crater dots
+    for (let k = 0; k < 25; k++) {
+      const cx = siegeX - 80 + r() * 160, cy = siegeY - 30 + r() * 80;
+      const cr = 1.5 + r() * 3;
+      c.fillStyle = 'rgba(15,15,20,0.7)';
+      c.beginPath(); c.arc(cx, cy, cr, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(60,65,70,0.3)';
+      c.lineWidth = 0.5;
+      c.beginPath(); c.arc(cx, cy, cr + 1, 0, Math.PI * 2); c.stroke();
+    }
+
+    // Red flare dots near area 0
+    for (let k = 0; k < 5; k++) {
+      const fx = siegeX - 40 + r() * 80, fy = siegeY - 20 + r() * 50;
+      c.fillStyle = '#ff2020';
+      c.beginPath(); c.arc(fx, fy, 2.5, 0, Math.PI * 2); c.fill();
+      // flare glow
+      const fg = c.createRadialGradient(fx, fy, 0, fx, fy, 8);
+      fg.addColorStop(0, 'rgba(255,40,20,0.4)');
+      fg.addColorStop(1, 'rgba(255,40,20,0)');
+      c.fillStyle = fg;
+      c.beginPath(); c.arc(fx, fy, 8, 0, Math.PI * 2); c.fill();
+    }
+
+    // --- Area 1: The Gantries — thin scaffold lines up the leg ---
+    const gantryX = A[1][0], gantryY = A[1][1];
+    c.strokeStyle = '#4a4a50';
+    c.lineWidth = 1.2;
+    // vertical scaffolds
+    for (let k = 0; k < 4; k++) {
+      const sx = gantryX - 20 + k * 12;
+      c.beginPath(); c.moveTo(sx, gantryY + 30); c.lineTo(sx + 3, gantryY - 35); c.stroke();
+    }
+    // horizontal ledges
+    for (let k = 0; k < 5; k++) {
+      const ly = gantryY + 25 - k * 14;
+      c.beginPath(); c.moveTo(gantryX - 22, ly); c.lineTo(gantryX + 22, ly - 2); c.stroke();
+    }
+    // cross-bracing
+    c.strokeStyle = 'rgba(70,70,78,0.5)';
+    c.lineWidth = 0.7;
+    for (let k = 0; k < 4; k++) {
+      const bx = gantryX - 18 + k * 12;
+      c.beginPath(); c.moveTo(bx, gantryY + 20); c.lineTo(bx + 10, gantryY - 10); c.stroke();
+    }
+
+    // --- Area 2: The Foundry Nave — orange-lit opening in the hull ---
+    const naveX = A[2][0], naveY = A[2][1];
+    // dark opening
+    c.fillStyle = '#0a0a0e';
+    c.beginPath();
+    c.ellipse(naveX, naveY, 22, 14, 0.2, 0, Math.PI * 2);
+    c.fill();
+    // orange glow from within
+    const naveGlow = c.createRadialGradient(naveX, naveY, 2, naveX, naveY, 30);
+    naveGlow.addColorStop(0, 'rgba(255,140,40,0.6)');
+    naveGlow.addColorStop(0.5, 'rgba(255,80,20,0.3)');
+    naveGlow.addColorStop(1, 'rgba(255,60,10,0)');
+    c.fillStyle = naveGlow;
+    c.beginPath(); c.arc(naveX, naveY, 30, 0, Math.PI * 2); c.fill();
+    // rim of the opening
+    c.strokeStyle = 'rgba(200,100,30,0.5)';
+    c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(naveX, naveY, 22, 14, 0.2, 0, Math.PI * 2); c.stroke();
+
+    // --- Area 3: The Heart — bright orange engine glow on its back ---
+    const heartX = A[3][0], heartY = A[3][1];
+    // large bright glow
+    const heartGlow = c.createRadialGradient(heartX, heartY, 3, heartX, heartY, 50);
+    heartGlow.addColorStop(0, 'rgba(255,180,60,0.8)');
+    heartGlow.addColorStop(0.3, 'rgba(255,100,20,0.5)');
+    heartGlow.addColorStop(0.7, 'rgba(255,60,10,0.2)');
+    heartGlow.addColorStop(1, 'rgba(255,40,0,0)');
+    c.fillStyle = heartGlow;
+    c.beginPath(); c.arc(heartX, heartY, 50, 0, Math.PI * 2); c.fill();
+    // bright core
+    c.fillStyle = '#ffe080';
+    c.beginPath(); c.arc(heartX, heartY, 6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff8e0';
+    c.beginPath(); c.arc(heartX, heartY, 3, 0, Math.PI * 2); c.fill();
+    // pale storm streaks around the heart
+    for (let k = 0; k < 8; k++) {
+      const ang = r() * Math.PI * 2;
+      const dist = 20 + r() * 30;
+      const sx = heartX + Math.cos(ang) * dist;
+      const sy = heartY + Math.sin(ang) * dist;
+      const len = 15 + r() * 25;
+      c.strokeStyle = `rgba(200,210,230,${0.15 + r() * 0.15})`;
+      c.lineWidth = 0.8;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      c.lineTo(sx + Math.cos(ang + 0.3) * len, sy + Math.sin(ang + 0.3) * len);
+      c.stroke();
+    }
+
+    // --- Labels ---
+    label(c, 'The Vigil Line', siegeX, siegeY + 55, { size: 9, italic: true });
+    label(c, 'The Gantries', gantryX - 40, gantryY - 20, { size: 9, italic: true });
+    label(c, 'Foundry Nave', naveX + 35, naveY - 15, { size: 9, italic: true });
+    label(c, 'The Heart', heartX, heartY - 40, { size: 9, italic: true });
+    label(c, 'THE FORGE REACHES', W / 2, 30, { size: 13, bold: true, spaced: true, color: BONE });
+    label(c, 'The Anvil', bodyCx - 100, bodyCy + 30, { size: 10, italic: true, color: 'rgba(180,175,165,0.7)' });
+
+    compass(c, MAP_W - 70, 74, 32);
+    scaleBar(c, 40, MAP_H - 40, 'ten leagues');
+    vignette(c);
+    frame(c, null);
+  });
+}
+
 export function drawRegion(canvas, region, areas, opened = {}) {
   if (region.id === 'r2') return drawDeep(canvas, region, areas);
+  if (region.id === 'r3') return drawForge(canvas, region, areas);
   cached(canvas, 'region:' + region.id + ':' + areas.map((a) => a.id + (opened[a.id] ? 1 : 0)).join(), (c) => {
     const N = noise(region.id.charCodeAt(1) * 977 + 5), r = rand(region.id.charCodeAt(1) * 31 + 7);
     const A = areas.map((a) => [a.x, a.y]);
