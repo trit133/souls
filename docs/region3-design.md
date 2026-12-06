@@ -633,9 +633,8 @@ Like region 2's, and each stage is pushed only once it's tested on its own:
 
 ---
 
-## 14. Questions for Jonah
+## 14. Jonah's answers (2026-12-06)
 
-1. **New systems.** Wind gusts (the Gantries), conveyors and stamping presses (the Nave) and a tilting arena (Saint
-   Ferrum's phase 3) are new mechanics, not reskins. Keep all four, or cut any to keep the build smaller?
-2. **Krell's perk** is +15% raid gold, the first perk that isn't health or a flask. Happy with that?
-3. **Summon runes** call friendly Conscripts and Choir Acolytes. Fine to fight alongside the region's own enemies?
+1. All four new mechanics stay: wind gusts, conveyors, stamping presses, and the tilting final arena.
+2. Krell's perk is +15% raid gold.
+3. Summon runes may call friendly Conscripts and Choir Acolytes.
