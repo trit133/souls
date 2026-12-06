@@ -88,7 +88,7 @@ Object.assign(AREAS, {
   r3a1: {
     id: 'r3a1', region: 'r3', name: 'The Vigil Line', kind: 'city', map: 'vigil', boss: 'hask', open: false, after: 'r2f',
     blurb: 'Frozen siege trenches at the Anvil\'s feet. The Vigil still holds the line, three hundred years after the war ended.',
-    mix: { conscript: 4, mortar: 1.5, castellan: 1, bellwarden: 0.5 }, look: {}, heavy: 'bellwarden', melee: ['conscript'],
+    mix: { conscript: 4, mortar: 1.5, crawler: 1.2, sapper: 0.6 }, look: {}, heavy: 'sapper', melee: ['conscript', 'crawler'],
     loot: { drum: { common: 60, uncommon: 32, rare: 8 }, chest: { common: 10, uncommon: 45, rare: 45 }, hoard: { uncommon: 40, rare: 60 } },
   },
 });
