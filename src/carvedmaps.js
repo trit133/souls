@@ -554,6 +554,15 @@ export class CarvedGantry extends CarvedSpire {
   get edgeLook() { return 'iron'; }
   get edgeIvy() { return 0; }
   get scatter() { return [['crate', 6], ['rock', 4], ['bones', 3], ['crows', 2]]; }
+  // cached materials for gantry dressing (iron, rust, chain, snow)
+  get G() {
+    return (this.Gm ||= {
+      snow: new THREE.MeshLambertMaterial({ color: 0xdfe4ea, flatShading: true }),
+      iron: new THREE.MeshLambertMaterial({ color: 0x4a4e56, flatShading: true }),
+      rust: new THREE.MeshLambertMaterial({ color: 0x6a4028, flatShading: true }),
+      chain: new THREE.MeshLambertMaterial({ color: 0x2a2a2e, flatShading: true }),
+    });
+  }
   paintGround(w) {
     const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
     // everything plate
@@ -570,6 +579,98 @@ export class CarvedGantry extends CarvedSpire {
     }
     // ice patches
     for (let k = 0; k < N * N; k += 14) if (!Cv.walk[k] && Cv.dist[k] > 2 && vh(k, 17) < 0.1) { const i = k % N, j = (k - i) / N; Cc('ice', cellX(i), cellX(j), 0.6, { edge: 1.5, amount: 0.5 }); }
+  }
+  // ---------- gantry dressing: no flora, iron and scaffold instead ----------
+  dressOutside(w) {
+    const Cv = this.Cv, K = this.K, G = this.G, M = w.mats;
+    for (let k = 0; k < N * N; k++) {
+      const d = Cv.dist[k]; if (d < 1 || d > 8) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j), q = vh(x, z, 61);
+      this.at(w, x, z);
+      // dist 1-2: railing posts with rail between pairs
+      if (d <= 2 && q < 0.12) {
+        w.box(0.08, 1, 0.08, G.iron, x - 0.8, 0.5, z);
+        w.box(0.08, 1, 0.08, G.iron, x + 0.8, 0.5, z);
+        w.box(1.6, 0.06, 0.06, G.iron, x, 0.85, z);
+        w.box(1.6, 0.06, 0.06, G.iron, x, 0.5, z);
+      // dist 2-6: scaffold tower (4 timber poles + 2 cross planks)
+      } else if (d >= 2 && d <= 6 && q < 0.06) {
+        const h = 3 + vh(x, z, 62) * 2;
+        for (const [dx, dz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) w.box(0.12, h, 0.12, M.logDark, x + dx, h / 2, z + dz);
+        w.box(1.2, 0.1, 1.2, M.logDark, x, h * 0.4, z);
+        w.box(1.2, 0.1, 1.2, M.logDark, x, h * 0.75, z);
+      // dist 3-8: big riveted iron girder lying across
+      } else if (d >= 3 && d <= 8 && q > 0.985) {
+        const len = 6 + vh(x, z, 63) * 2, rot = vh(x, z, 64) * Math.PI;
+        const m = w.box(len, 0.5, 0.4, G.iron, x, 0.25, z, rot);
+        for (let r = -2; r <= 2; r++) { const rx = x + Math.cos(rot) * r * 1.4, rz = z + Math.sin(rot) * r * 1.4; w.box(0.12, 0.12, 0.12, G.rust, rx, 0.55, rz); }
+      // q 0.30-0.33: snow-capped iron block
+      } else if (q >= 0.30 && q < 0.33) {
+        w.box(0.8, 0.6, 0.8, G.iron, x, 0.3, z);
+        w.box(0.85, 0.08, 0.85, G.snow, x, 0.64, z);
+      }
+    }
+  }
+  get setPieces() { return ['crane', 'chainlift', 'girders', 'haulers']; }
+  setPiece(w, kind, x, z, R) {
+    const K = this.K, M = w.mats, G = this.G;
+    this.at(w, x, z);
+    if (kind === 'crane') {
+      // tall mast, long jib, hanging hook with crate on chain, light at top
+      w.box(0.3, 8, 0.3, G.iron, x, 4, z);
+      w.box(6, 0.25, 0.25, G.iron, x + 3, 7.8, z);
+      // chain hanging from jib end
+      w.box(0.06, 3, 0.06, G.chain, x + 5.5, 6.3, z);
+      // crate on hook
+      w.box(0.8, 0.8, 0.8, M.logDark, x + 5.5, 4.4, z);
+      // light at top of mast
+      w.lights.push({ x, y: 8.2, z, color: 0xffb060, power: 3, range: 8, src: {} });
+      w.ob(x, z, 1.2);
+    } else if (kind === 'chainlift') {
+      // lift cage (iron frame box) on a platform with chains rising to pulley frame above
+      w.box(3, 0.2, 3, G.iron, x, 0.1, z);
+      // cage frame: 4 corner posts + top/bottom rails
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) w.box(0.1, 2.5, 0.1, G.iron, x + dx, 1.35, z + dz);
+      w.box(2.2, 0.08, 0.08, G.iron, x, 2.6, z - 1);
+      w.box(2.2, 0.08, 0.08, G.iron, x, 2.6, z + 1);
+      w.box(0.08, 0.08, 2.2, G.iron, x - 1, 2.6, z);
+      w.box(0.08, 0.08, 2.2, G.iron, x + 1, 2.6, z);
+      // chains rising to pulley frame
+      w.box(0.06, 4, 0.06, G.chain, x - 0.8, 4.6, z);
+      w.box(0.06, 4, 0.06, G.chain, x + 0.8, 4.6, z);
+      // pulley frame above
+      w.box(2, 0.15, 0.15, G.iron, x, 6.6, z);
+      w.box(0.15, 0.6, 0.15, G.iron, x - 0.9, 6.3, z);
+      w.box(0.15, 0.6, 0.15, G.iron, x + 0.9, 6.3, z);
+      w.ob(x, z, 2);
+    } else if (kind === 'girders') {
+      // stack of girders and a brazier with orange light
+      for (let k = 0; k < 4; k++) {
+        const gy = 0.3 + k * 0.35, rot = (R() - 0.5) * 0.3;
+        w.box(4, 0.3, 0.35, G.iron, x + (R() - 0.5) * 0.5, gy, z + (R() - 0.5) * 0.5, rot);
+      }
+      // brazier
+      w.cyl(0.5, 0.6, 0.8, G.rust, x + 2.5, 0.4, z + 1, 8);
+      w.box(0.4, 0.15, 0.4, M.glowAmber, x + 2.5, 0.85, z + 1);
+      w.lights.push({ x: x + 2.5, y: 1, z: z + 1, color: 0xff6a2a, power: 3, range: 6, src: {} });
+      w.solids.push({ x0: x - 2.2, x1: x + 2.2, z0: z - 0.5, z1: z + 0.5 });
+    } else { // haulers: frozen chained penitents round a capstan
+      // capstan: cylinder with spokes
+      w.cyl(0.4, 0.5, 1.2, G.iron, x, 0.6, z, 10);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * 6.28;
+        w.box(0.08, 0.08, 1, G.chain, x + Math.cos(a) * 0.5, 1.2, z + Math.sin(a) * 0.5, a);
+      }
+      // 2-3 corpses (chained penitents)
+      const n = 2 + Math.floor(R() * 2);
+      for (let k = 0; k < n; k++) {
+        const a = k / n * 6.28 + R() * 0.5, d = 2 + R() * 1.5;
+        corpse(w, x + Math.cos(a) * d, z + Math.sin(a) * d, R() * 6);
+        // chain link from capstan to penitent
+        w.box(0.04, 0.04, d - 0.5, G.chain, x + Math.cos(a) * (d * 0.5), 0.3, z + Math.sin(a) * (d * 0.5), a);
+      }
+      w.ob(x, z, 1.5);
+    }
   }
 }
 
