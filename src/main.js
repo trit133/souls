@@ -2514,6 +2514,7 @@ class Game {
     this.updateNightLights();
     this.outlineLayers();
     this.world.update(dt, this.time, this.fx, this.player && this.mode !== 'title' ? this.player.pos : { x: 0, z: -4 });
+    if (this.mode !== 'title') this.world.dungeon?.wind?.(dt, this); // (a map's wind: the Gantries' gusts, carvedmaps.js)
     this.fx.update(dt);
     this.pfx.update(dt);
     this.fx3d.update(dt, this.camera);

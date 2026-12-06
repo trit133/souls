@@ -755,6 +755,33 @@ export class CarvedGantry extends CarvedSpire {
       w.cyl(0.12, 0.12, 0.08, K.fire, vx, y + 1.14, vz, 6);
     });
   }
+  wind(dt, g) {
+    if (!g.player?.alive || g.mode === 'title') return;
+    if (!this._wind) this._wind = { t: 9 + Math.random() * 5, phase: 'idle', angle: 0, gusts: 0 };
+    const w = this._wind;
+    w.t -= dt;
+    if (w.phase === 'idle' && w.t <= 0) {
+      w.phase = 'warn'; w.t = 1.2; w.angle = Math.random() * Math.PI * 2;
+      g.ui.toastSmall?.('WIND'); g.audio.play('fog', 0.6);
+    } else if (w.phase === 'warn') {
+      const dirX = Math.cos(w.angle), dirZ = Math.sin(w.angle);
+      for (let i = 0; i < 3; i++) {
+        const ox = (Math.random() - 0.5) * 8, oz = (Math.random() - 0.5) * 8;
+        g.fx.norm.spawn({ x: g.player.pos.x + ox, y: g.player.pos.y + 0.5 + Math.random() * 2, z: g.player.pos.z + oz, vx: dirX * 6, vy: 0, vz: dirZ * 6, life: 0.6, size: 0.15, size1: 0.05, r: 0.9, g: 0.92, b: 0.95, alpha: 0.7, drag: 0.5 });
+      }
+      if (w.t <= 0) { w.phase = 'gust'; w.t = 1.6; w.gusts++; g.fx.addShake(0.3); }
+    } else if (w.phase === 'gust') {
+      const dirX = Math.cos(w.angle), dirZ = Math.sin(w.angle);
+      const mult = g.player.state === 'roll' ? 0.5 : 1;
+      g.player.move(dirX * 3.2 * dt * mult, dirZ * 3.2 * dt * mult);
+      for (let i = 0; i < 5; i++) {
+        const ox = (Math.random() - 0.5) * 10, oz = (Math.random() - 0.5) * 10;
+        g.fx.norm.spawn({ x: g.player.pos.x + ox, y: g.player.pos.y + 0.3 + Math.random() * 2.5, z: g.player.pos.z + oz, vx: dirX * 10, vy: 0, vz: dirZ * 10, life: 0.8, size: 0.2, size1: 0.08, r: 0.95, g: 0.97, b: 1, alpha: 0.85, drag: 0.3 });
+      }
+      if (w.t <= 0) { w.phase = 'idle'; w.t = 9 + Math.random() * 5; }
+    }
+    g.world.dungeon.gusts = w.gusts;
+  }
 }
 
 // ======================= LANTERNHOLD =======================
