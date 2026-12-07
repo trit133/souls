@@ -227,6 +227,20 @@ const SHAPES = {
     }
     return { nodes, edges };
   },
+  // a cathedral-forge's nave: one long aisle (the conveyor) from the doors to the apse, a wide crossing part way, side
+  // chapels (the moulds, the presses) off it to either side
+  aisle(G) {
+    const x0 = G.rand(-4, 4), nodes = [GATE], edges = [], A = [];
+    for (const [z, r] of [[30, 8], [12, 9], [-6, 13], [-24, 9], [-38, 10]]) A.push({ x: x0 + G.rand(-3, 3), z: z + G.rand(-2, 2), r: r + G.rand(-1, 1) });
+    nodes.push(...A); edges.push([GATE, A[0], 'road']); for (let k = 0; k < A.length - 1; k++) edges.push([A[k], A[k + 1], 'road']);
+    // the chapels: off most of the aisle's stops, to one side or both; the crossing's two arms (the transepts) always
+    for (const [k, p] of A.entries()) for (const s of [-1, 1]) {
+      if (k !== 2 && !G.chance(0.45)) continue;
+      const c = { x: Math.max(-40, Math.min(40, p.x + s * G.rand(24, 32))), z: p.z + G.rand(-4, 4), r: G.rand(6, 9), spur: true };
+      nodes.push(c); edges.push([p, c, k === 2 ? 'road' : 'lane']);
+    }
+    return { nodes, edges };
+  },
   // a crater field in no-man's-land: 7-9 stops scattered like shell craters, joined by short lanes into a loose net,
   // plus one road from the gate to the far stop through 2-3 of them
   crater(G) {

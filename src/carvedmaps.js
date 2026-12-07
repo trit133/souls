@@ -47,6 +47,9 @@ export const RECIPE = {
 };
 
 RECIPE.vigil = { ...RECIPE.sump, shapes: ['zigzag', 'zigzag', 'crater', 'fork', 'horseshoe'], width: { road: 5, lane: 4, causeway: 4 }, houses: [5, 8], houseSize: [5, 8], ruin: 0.6, sink: { shapes: ['zigzag', 'fork', 'horseshoe'], kinds: ['road'], depth: 2.4 } };
+// the Foundry Nave: inside the colossus, a cathedral-forge: the long aisle and its chapels, the ring round the great
+// furnace at the crossing, or the transepts forking to rejoin at the apse
+RECIPE.nave = { ...RECIPE.worm, shapes: ['aisle', 'aisle', 'ring', 'fork'], width: { road: 6.5, lane: 4.5, tunnel: 4.4 }, amp: 3, houses: [4, 7], houseSize: [6, 9], ruin: 0.15 };
 RECIPE.gantry = { ...RECIPE.spire, shapes: ['switchback', 'switchback', 'pilgrim'], width: { road: 5.5, lane: 4, ramp: 5 }, houses: [5, 8], houseSize: [5, 8], ruin: 0.2 };
 
 // the carved layout as the city's plan (ward.js plan reads it): a big building's dividing wall well off its middle,
@@ -900,6 +903,134 @@ export class CarvedWorm extends Carved(Wormways, 'worm', WORMWAYS, 0x3077a) {
   }
 }
 
+// ======================= THE FOUNDRY NAVE =======================
+// inside the colossus: a cathedral-forge laid each raid as the long aisle and its chapels, the ring round the great
+// furnace, or the transepts forking to the apse. Black iron vaults on every side, molten channels running beside the
+// walkways (a glowing trough: you can't step in), stamping presses, moulds, conveyors and furnaces in the clearings;
+// the darkest area, lit orange by the pour
+export const NAVE = { ...WORMWAYS, seed: 0x7a4e5, arena: { name: 'The Apse' }, under: { vault: 'The Reliquary Vault', boss: 'The Undercroft Forge', cache: 'The Choir\'s Hoard' } };
+export class CarvedNave extends CarvedWorm {
+  plan() {
+    this.Cv = carve((this.seed * 7 + 0x7a4e5) >>> 0, RECIPE.nave);
+    this.L = toPlan(this.Cv, NAVE, (this.seed * 13 + 0x5eed) >>> 0);
+    this.L.shrines = { must: 'circle', pool: ['altar', 'elite'] }; // (its own, the Bellows, next)
+    Wormways.prototype.__proto__.plan.call(this);
+  }
+  get ground() { return 'nave'; }
+  get dim() { return 0.24; }
+  get sky() { return { hemi: 1.6, sun: 1.5, hemiColor: 0x8a6a54, sunColor: 0xff9a5a, fog: 0x1a0e08 }; }
+  get edgeLook() { return 'iron'; }
+  get edgeIvy() { return 0; }
+  get scatter() { return [['crate', 5], ['bones', 3], ['rock', 3], ['corpse', 2]]; }
+  get Fm() {
+    const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o });
+    return (this.Nm ||= { iron: lam(0x3a3c42), ironDk: lam(0x222328), rust: lam(0x5a3020), soot: lam(0x1a1614), chain: lam(0x2a2a2e), brass: lam(0x7a5a2a),
+      fire: lam(0x000000, { emissive: 0xff7a2a }), glow: lam(0x000000, { emissive: 0xffb050 }), molten: lam(0x3a1000, { emissive: 0xe0501a }) });
+  }
+  // the molten channels: a trough beside the walkways (the cells just off the edge, here and there), and the great
+  // furnace's pit in the ring's middle
+  isWet(k, x, z) { const Cv = this.Cv; if (Cv.shape === 'ring' && Cv.core) { const c = Cv.core; if (((x - c.x) / c.rx) ** 2 + ((z - c.z) / c.rz) ** 2 < 1.1) return true; } return Cv.dist[k] === 2 && vh(Math.floor(x / 6), Math.floor(z / 6), 91) < 0.55; }
+  get wetDepth() { return 0.7; }
+  get wetMat() { return this.Fm.molten; }
+  water(w) {
+    super.water(w);
+    // the pour's light, a few along the channels (not every cell: the lights are counted)
+    let n = 0;
+    for (let k = 0; k < N * N && n < 14; k += 37) { if (!this.wet[k]) continue; const i = k % N, j = (k - i) / N; w.lights.push({ x: cellX(i), y: 0.8, z: cellX(j), color: 0xff6a20, power: 2.4, range: 7, src: {} }); n++; }
+  }
+  outsideH(k, x, z) { const Cv = this.Cv; return +(Cv.near[k] + 5 + 2 * (Cv.noise(x * 3, z * 3) * 0.5 + 0.5) + Math.min(Cv.dist[k] - 1, 6) * 0.4).toFixed(2); }
+  paintGround(w) {
+    const Cv = this.Cv, P = (s, x0, x1, z0, z1, o) => w.paint({ x0, x1, z0, z1 }, s, o), Cc = (s, cx, cz, r, o) => w.paint({ cx, cz, r }, s, o);
+    P('soot', -50, 50, -50, 50, { amount: 0.85, edge: 3 });
+    for (const p of Cv.paths) for (let k = 0; k < p.pts.length; k += 2) { const q = p.pts[k]; Cc('grating', q.x, q.z, q.w / 2 - 0.6, { edge: 0.6, amount: 0.8 }); }
+    for (const s2 of Cv.stops) Cc('plate', s2.x, s2.z, s2.r * 0.75, { edge: 1.5, amount: 0.7 });
+    for (const q of Object.values(this.L.squareAt)) P('slag', ...q, { edge: 1, amount: 0.5 });
+    for (const b of this.buildings) P('plate', b.x0 + 0.2, b.x1 - 0.2, b.z0 + 0.2, b.z1 - 0.2, { edge: 0.05 });
+  }
+  // the vaults: black iron piers rising into the dark, ribs between some; chains hanging; moulds and scrap below
+  dressOutside(w) {
+    const Cv = this.Cv, Nm = this.Fm;
+    for (let k = 0; k < N * N; k++) {
+      const d = Cv.dist[k]; if (d < 2 || d > 9 || this.wet[k]) continue;
+      const i = k % N, j = (k - i) / N, x = cellX(i), z = cellX(j), q = vh(x, z, 61);
+      this.at(w, x, z);
+      if (d >= 3 && d <= 6 && q < 0.035) { const h = 9 + vh(x, z, 2) * 5; w.box(1.2, h, 1.2, Nm.ironDk, x, h / 2, z); w.box(1.5, 0.4, 1.5, Nm.iron, x, 0.2, z); w.box(1.5, 0.3, 1.5, Nm.rust, x, h * 0.55, z); }
+      else if (d <= 4 && q > 0.97) { const h = 4 + vh(x, z, 3) * 4; w.box(0.07, h, 0.07, Nm.chain, x, 6 - h / 2 + 2, z); }
+      else if (q >= 0.4 && q < 0.425) { w.box(1.1, 0.7, 0.7, Nm.iron, x, 0.35, z); w.box(0.9, 0.08, 0.5, Nm.soot, x, 0.72, z); }
+    }
+  }
+  dressGround(w) {
+    Object.getPrototypeOf(CarvedWorm.prototype).dressGround.call(this, w); // (the carved map's own: squares, set pieces, scatter)
+    roadLamps(this, w, 18, (x, z) => { this.at(w, x, z); w.box(0.5, 0.9, 0.5, this.Fm.iron, x, 0.45, z); w.box(0.4, 0.15, 0.4, this.Fm.fire, x, 0.95, z); w.lights.push({ x, y: 1.3, z, color: 0xff7a30, power: 2.2, range: 6, src: {} }); w.ob(x, z, 0.4); });
+  }
+  dressSquare(w, p) {
+    const Nm = this.Fm, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2;
+    this.at(w, cx, cz);
+    if (p.kind === 'farm') { // the mould floor: rows of iron moulds, a few still glowing with the pour
+      for (let x = p.x0 + 1.5; x < p.x1 - 1; x += 2.6) for (const z of [p.z0 + 1.6, p.z1 - 1.6]) { this.at(w, x, z); w.box(1.6, 0.5, 1.0, Nm.iron, x, 0.25, z); w.box(1.2, 0.06, 0.6, vh(x, z) < 0.4 ? Nm.molten : Nm.soot, x, 0.52, z); }
+    } else if (p.kind === 'graveyard') { // the Choir's stalls: two rows of iron pews before a lectern
+      for (let k = 0; k < 4; k++) for (const s2 of [-1, 1]) { const x = cx + s2 * 2.2, z = p.z0 + 1.5 + k * 1.6; this.at(w, x, z); w.box(2.4, 0.5, 0.4, Nm.iron, x, 0.25, z); w.box(2.4, 0.6, 0.1, Nm.ironDk, x, 0.8, z + 0.2); }
+      this.at(w, cx, p.z1 - 1.2); w.box(0.6, 1.2, 0.5, Nm.brass, cx, 0.6, p.z1 - 1.2);
+    } else if (p.kind === 'junction') { this.press(w, cx, cz); }
+    else if (p.kind === 'deep') { this.furnace(w, cx, cz, 1); }
+  }
+  // a stamping press: two iron columns, the crosshead raised on them, the die-block below, steam
+  press(w, x, z) {
+    const Nm = this.Fm; this.at(w, x, z);
+    for (const s2 of [-1, 1]) w.box(0.6, 5, 0.6, Nm.ironDk, x + s2 * 1.6, 2.5, z);
+    w.box(4, 0.7, 1.2, Nm.iron, x, 5.1, z); w.box(2.2, 1.4, 1.4, Nm.iron, x, 3.6, z); w.box(2.4, 0.6, 1.6, Nm.rust, x, 0.3, z);
+    w.solids.push({ x0: x - 2, x1: x + 2, z0: z - 0.8, z1: z + 0.8 });
+  }
+  // a furnace: a squat iron drum with a glowing mouth and a stack going up into the dark
+  furnace(w, x, z, s2 = 1) {
+    const Nm = this.Fm; this.at(w, x, z);
+    w.cyl(1.4 * s2, 1.7 * s2, 2.6 * s2, Nm.ironDk, x, 1.3 * s2, z, 10);
+    w.box(1.2 * s2, 0.9 * s2, 0.3, Nm.fire, x, 0.9 * s2, z + 1.55 * s2);
+    w.cyl(0.6 * s2, 0.7 * s2, 6 * s2, Nm.iron, x, 5.5 * s2, z, 8);
+    w.lights.push({ x, y: 1.5, z: z + 2 * s2, color: 0xff6a20, power: 4.5 * s2, range: 10, src: {} });
+    w.ob(x, z, 1.8 * s2);
+  }
+  get setPieces() { return ['press', 'furnace', 'conveyor', 'moulds']; }
+  setPiece(w, kind, x, z, R) {
+    const Nm = this.Fm;
+    this.at(w, x, z);
+    if (kind === 'press') this.press(w, x, z);
+    else if (kind === 'furnace') this.furnace(w, x, z, 1.2);
+    else if (kind === 'conveyor') { // a belt on rollers carrying plates, its frame on legs
+      const a = R() * Math.PI, L = 9, ca = Math.cos(a), sa = Math.sin(a);
+      w.box(L, 0.2, 1.4, Nm.soot, x, 0.9, z, -a); w.box(L, 0.3, 0.12, Nm.iron, x + sa * 0.75, 0.95, z + ca * 0.75, -a); w.box(L, 0.3, 0.12, Nm.iron, x - sa * 0.75, 0.95, z - ca * 0.75, -a);
+      for (let k = -4; k <= 4; k += 2) { const px = x + ca * k, pz = z - sa * k; w.box(0.15, 0.8, 1.5, Nm.ironDk, px, 0.4, pz, -a); if (k < 4) w.box(1.1, 0.12, 0.9, Nm.iron, px + ca, 1.08, pz - sa, -a); }
+      w.solids.push({ x0: x - Math.abs(ca) * L / 2 - 0.8, x1: x + Math.abs(ca) * L / 2 + 0.8, z0: z - Math.abs(sa) * L / 2 - 0.8, z1: z + Math.abs(sa) * L / 2 + 0.8 });
+    } else { // moulds: a ring of iron moulds round a pouring ladle on its chains
+      for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28, px = x + Math.cos(a) * 3, pz = z + Math.sin(a) * 3; this.at(w, px, pz); w.box(1.3, 0.6, 1.3, Nm.iron, px, 0.3, pz); w.box(1, 0.06, 1, k % 2 ? Nm.molten : Nm.soot, px, 0.62, pz); w.ob(px, pz, 0.7); }
+      this.at(w, x, z); w.cyl(0.8, 0.6, 1, Nm.ironDk, x, 3.2, z, 8); w.box(0.9, 0.08, 0.9, Nm.molten, x, 3.72, z);
+      for (const s2 of [-1, 1]) w.box(0.06, 4, 0.06, Nm.chain, x + s2 * 0.7, 5.6, z);
+      w.lights.push({ x, y: 3.8, z, color: 0xff7a30, power: 3, range: 8, src: {} });
+    }
+  }
+  // ---------- the buildings: black iron chapels of the Choir, riveted, their windows lit by the forge ----------
+  buildingMats(w, b) { const Nm = this.Fm; return { wall: b.kind === 'shell' ? Nm.iron : Nm.ironDk, trim: Nm.rust }; }
+  windowMat(w, b, lit) { return lit ? this.Fm.fire : this.Fm.soot; }
+  decorateBuilding(w, b, segs) {
+    const Nm = this.Fm;
+    for (const s of segs) {
+      if (!s.outer || s.door) continue;
+      const out = s.outer === 's' || s.outer === 'e' ? 1 : -1, face = s.line + out * 0.29;
+      const put = (a0, a1, y0, y1, mat, d = 0.1) => { const len = a1 - a0, hh = y1 - y0, mid = (a0 + a1) / 2; if (len <= 0.02 || hh <= 0.02) return; this.into(w, b.tall, () => (s.alongX ? w.box(len, hh, d, mat, mid, y0 + hh / 2, face) : w.box(d, hh, len, mat, face, y0 + hh / 2, mid))); };
+      put(s.a0, s.a1, 0, 0.25, Nm.rust, 0.14); put(s.a0, s.a1, b.h - 0.25, b.h, Nm.rust, 0.14);
+      for (let a = s.a0 + 1.2; a < s.a1 - 0.6; a += 2.4) put(a - 0.12, a + 0.12, 0, b.h, Nm.iron, 0.2); // (its ribs)
+    }
+  }
+  roofDetail(w, b, W, D) {
+    const Nm = this.Fm, y = b.h + 0.3, cx = b.cx, cz = b.cz;
+    w.box(W + 0.3, 0.3, D + 0.3, Nm.ironDk, cx, y, cz);
+    // a peaked iron roof-ridge and a stack with the forge's glow at its mouth
+    w.box(W * 0.2, 0.9, D + 0.3, Nm.iron, cx, y + 0.5, cz);
+    this.into(w, b.tall, () => { w.cyl(0.35, 0.45, 2.8, Nm.iron, b.x1 - 1.2, y + 1.5, b.z0 + 1.2, 8); w.cyl(0.38, 0.38, 0.2, Nm.fire, b.x1 - 1.2, y + 2.95, b.z0 + 1.2, 8); });
+  }
+  furnish(w, b) { Wormways.prototype.__proto__.furnish.call(this, w, b); }
+}
+
 // ======================= GLASSHALLOW =======================
 // terraces of black glass round the still black lake, or islands of it out in the water; crystal everywhere, pillars
 // of it standing in the clearings (the Prism Lancers bank their beams off them: world.prisms)
@@ -974,3 +1105,4 @@ City.MAPS.glasshallow = CarvedGlass;
 City.MAPS.ward = CarvedWard;
 City.MAPS.sump = CarvedSump;
 City.MAPS.vigil = CarvedVigil;
+City.MAPS.nave = CarvedNave;
