@@ -1,7 +1,7 @@
 // The world map (regions.js): every region on one ashen continent; click an open one to see its own map with its
 // three raid areas; pick an area to read about it and deploy. Drawn small on a canvas and scaled up with hard pixels;
 // the regions and areas are buttons laid over it.
-import { REGIONS, AREAS, areaOpen, missingGems, regionDone } from './regions.js';
+import { REGIONS, AREAS, areaOpen, areaBuilt, regionShown, missingGems, regionDone } from './regions.js';
 import { ITEMS } from './items.js';
 import { BOSSES } from './boss.js';
 import { pxButton, pxText } from './pixelmenus.js';
@@ -94,7 +94,8 @@ export class WorldMap {
     this.fit();
     this.drawWorld();
     // a region not yet found is a question mark under the fog, its name unknown
-    for (const R of REGIONS) this.pin(R.open ? R.name : '?', R.x, R.y, R.open ? 'open' : 'locked unknown', () => (R.open ? this.showRegion(R.id) : this.info('Uncharted', 'No one sent into these lands has come back with a map. Clear the regions before it to find the way.', '', false)));
+    const data = this.game.accounts.data;
+    for (const R of REGIONS) { const shown = regionShown(R, data); this.pin(shown ? R.name : '?', R.x, R.y, shown ? 'open' : 'locked unknown', () => (shown ? this.showRegion(R.id) : this.info('Uncharted', 'No one sent into these lands has come back with a map. Clear the regions before it to find the way.', '', false))); }
     this.keepIn();
   }
 
@@ -107,13 +108,13 @@ export class WorldMap {
     this.drawRegion(R);
     const data = this.game.accounts.data;
     for (const a of R.areas) {
-      const A = AREAS[a.id];
+      const A = AREAS[a.id]; if (!A) continue;
       const done = data?.raids?.[a.id];
       this.pin(A.name + (done ? ' ✓' : ''), a.x, a.y, areaOpen(A, data) ? 'open' : 'locked', () => this.pickArea(A));
     }
     this.keepIn();
     // the furthest open area is picked to start with
-    const first = R.areas.map((a) => AREAS[a.id]).filter((A) => areaOpen(A, data)).at(-1);
+    const first = R.areas.map((a) => AREAS[a.id]).filter((A) => A && areaOpen(A, data)).at(-1);
     if (first) this.pickArea(first);
   }
 
@@ -121,10 +122,11 @@ export class WorldMap {
     const data = this.game.accounts.data, can = areaOpen(A, data), need = missingGems(A, data);
     this.area = can ? A.id : null;
     document.querySelectorAll('.wm-pin').forEach((p) => p.classList.toggle('sel', p.querySelector('.wm-lab').textContent.startsWith(A.name)));
-    const boss = A.open ? `${A.kind === 'final' ? 'At its end' : 'Somewhere in it'}: ${BOSSES[A.boss].name}` : '';
+    const built = areaBuilt(A, data);
+    const boss = built ? `${A.kind === 'final' ? 'At its end' : 'Somewhere in it'}: ${BOSSES[A.boss].name}` : '';
     // sealed: which gems are still wanted, and who carries them
     const before = A.after && AREAS[A.after];
-    const sealed = !A.open ? ' Sealed for now.' : !regionDone(A, data) ? ` Sealed: first beat ${BOSSES[before.boss]?.name.split(',')[0]} in ${before.name}.`
+    const sealed = !built ? ' Sealed for now.' : !regionDone(A, data) ? ` Sealed: first beat ${BOSSES[before.boss]?.name.split(',')[0]} in ${before.name}.`
       : ` Sealed: you need ${need.map((g) => `the ${ITEMS[g].name} (${BOSSES[ITEMS[g].boss]?.name.split(',')[0]})`).join(', ')}.`;
     const how = A.kind === 'final' ? (A.region === 'r1' ? ' Fight your way up to his throne.' : ' Fight your way down to the Kiln.') + ' The only ways out are victory or death.' : ' Break three shrines to open the way to its master. The only ways out are victory or death.';
     this.info(A.name, A.blurb + (can ? how : sealed), boss, can);
@@ -151,7 +153,7 @@ export class WorldMap {
       cv.getContext('2d').drawImage(im, 0, 0);
     });
   }
-  drawWorld() { this.paint('world', (cv) => drawWorld(cv, REGIONS)); }
+  drawWorld() { const data = this.game.accounts.data; this.paint('world', (cv) => drawWorld(cv, REGIONS.map((R) => ({ ...R, open: regionShown(R, data) })))); }
   drawRegion(R) {
     const data = this.game.accounts.data, opened = Object.fromEntries(R.areas.map((a) => [a.id, areaOpen(AREAS[a.id], data)]));
     this.paint(R.id, (cv) => drawRegion(cv, R, R.areas, opened));

@@ -24,7 +24,7 @@ import { MAGE_UNLOCK } from './treeui.js';
 import { ownedRecords, currentRecord, recordById } from './records.js';
 import { SONG_NAMES } from './music.js';
 import { ITEMS, RARITY, TIERS, itemValue, iconEl, itemTier, tierOf, twinkle } from './items.js';
-import { REGIONS } from './regions.js';
+import { REGIONS, regionShown } from './regions.js';
 import { BOSSES } from './boss.js';
 import { GUIDE } from './guide.js';
 import { COMBOS } from './combos.js';
@@ -1070,7 +1070,7 @@ export class Hermitage {
     } else if (tab === 'gems') {
       $('hm-stash-note').textContent = 'Each mini boss drops a gem in the shape of its head, every time you beat it. Carry all of a region\'s to pass its gatekeeper (they\'re never used up); Brother Vesk buys the spares.';
       // each region's gems under its name (a region that's still sealed on the map: not shown yet)
-      for (const R of REGIONS.filter((q) => q.open)) {
+      for (const R of REGIONS.filter((q) => regionShown(q, d))) {
         const ids = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'gem' && ITEMS[k].region === R.id);
         if (!ids.length) continue;
         section(R);

@@ -107,7 +107,10 @@ Object.assign(AREAS, {
 // if it's a region's first (data: the account's, or none for a guest, who can only take the first area)
 export const missingGems = (A, data) => (A.needs || []).filter((g) => !data?.gems?.[g]);
 export const regionDone = (A, data) => !A?.after || !!data?.raids?.[A.after] || !!data?.regionKeys?.[A.region]; // (regionKeys: opened by hand, joeandre)
-export const areaOpen = (A, data) => !!A?.open && !missingGems(A, data).length && regionDone(A, data);
+// a region or area still being built is open early for an account given its preview key (data.preview: joeandre)
+export const regionShown = (R, data) => !!R?.open || !!data?.preview?.[R?.id];
+export const areaBuilt = (A, data) => !!A?.open || !!data?.preview?.[A?.region];
+export const areaOpen = (A, data) => areaBuilt(A, data) && !missingGems(A, data).length && regionDone(A, data);
 // how many times the account has beaten a region's master (its final area's boss): 0-3 (more counts as 3)
 export const masterKills = (data, region) => { const F = Object.values(AREAS).find((A) => A.region === region && A.kind === 'final'); return Math.min(3, (F && data?.raids?.[F.id]) || 0); };
 
@@ -119,7 +122,9 @@ export const REGIONS = [
   { id: 'r2', name: 'The Sunless Deep', open: true, x: 0.74, y: 0.72, color: '#e0a040',
     blurb: 'Under the Glass Wastes, where the regime mined the seer-glass it saw the future through.',
     areas: [{ id: 'r2a1', x: 0.22, y: 0.2 }, { id: 'r2a2', x: 0.62, y: 0.38 }, { id: 'r2a3', x: 0.3, y: 0.6 }, { id: 'r2f', x: 0.7, y: 0.84 }] }, // (a cutaway, top to bottom: mapart.js)
-  { id: 'r3', name: 'The Forge Reaches', open: false, x: 0.86, y: 0.3, color: '#d8402a', blurb: 'Sealed.' },
+  { id: 'r3', name: 'The Forge Reaches', open: false, x: 0.86, y: 0.3, color: '#d8402a',
+    blurb: 'The frozen march of the Anvil, the regime\'s walking forge-colossus, and the siege lines dug round its feet.',
+    areas: [{ id: 'r3a1', x: 0.2, y: 0.78 }, { id: 'r3a2', x: 0.42, y: 0.52 }, { id: 'r3a3', x: 0.6, y: 0.4 }, { id: 'r3f', x: 0.78, y: 0.22 }] }, // (drawn in code: mapart.js drawForge; an area not built yet has no pin)
   { id: 'r4', name: 'The Drowned Choir', open: false, x: 0.16, y: 0.2, color: '#5a8a6a', blurb: 'Sealed.' },
   { id: 'r5', name: 'The Seat of Augury', open: false, x: 0.645, y: 0.14, color: '#a070e0', blurb: 'Where it began.' },
 ];

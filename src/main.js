@@ -919,6 +919,12 @@ class Game {
       // and the Sunless Deep open without beating Varek (asked for 2026-11-26: "just do it all")
       A.data.regionKeys ||= {};
       if (!A.data.regionKeys.r2) { A.data.regionKeys.r2 = 1; added = true; }
+      // and the Forge Reaches while it's still being built: on his map, the Vigil Line open without the Crucible, and
+      // Oskarr's and the Abbess's gems so every area of it is open (asked for 2026-12-07)
+      A.data.preview ||= {};
+      if (!A.data.preview.r3) { A.data.preview.r3 = 1; added = true; }
+      if (!A.data.regionKeys.r3) { A.data.regionKeys.r3 = 1; added = true; }
+      for (const g of ['gem_oskarr', 'gem_abbess']) if (!A.data.gems[g]) { A.data.gems[g] = 1; added = true; }
       A.data.traderKeys ||= {};
       if (!A.data.traderKeys.vesk) { A.data.traderKeys.vesk = 1; added = true; }
       for (const k of ['kettle', 'sorrow']) if (!A.data.traderKeys[k]) { A.data.traderKeys[k] = 1; added = true; }
