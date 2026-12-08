@@ -128,7 +128,7 @@ export class WorldMap {
     const before = A.after && AREAS[A.after];
     const sealed = !built ? ' Sealed for now.' : !regionDone(A, data) ? ` Sealed: first beat ${BOSSES[before.boss]?.name.split(',')[0]} in ${before.name}.`
       : ` Sealed: you need ${need.map((g) => `the ${ITEMS[g].name} (${BOSSES[ITEMS[g].boss]?.name.split(',')[0]})`).join(', ')}.`;
-    const how = A.kind === 'final' ? (A.region === 'r1' ? ' Fight your way up to his throne.' : ' Fight your way down to the Kiln.') + ' The only ways out are victory or death.' : ' Break three shrines to open the way to its master. The only ways out are victory or death.';
+    const how = A.kind === 'final' ? ({ r1: ' Fight your way up to his throne.', r2: ' Fight your way down to the Kiln.', r3: ' Fight your way up the Anvil\'s spine to its heart.' }[A.region] || '') + ' The only ways out are victory or death.' : ' Break three shrines to open the way to its master. The only ways out are victory or death.';
     this.info(A.name, A.blurb + (can ? how : sealed), boss, can);
   }
 

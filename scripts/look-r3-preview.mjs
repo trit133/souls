@@ -13,7 +13,7 @@ await page.waitForTimeout(400);
 const other = await pins();
 await page.screenshot({ path: `${OUT}r3-preview-other.png` });
 // joeandre: the preview key, region 3's key and both gems (what main.js grants him)
-await page.evaluate(() => { const g = game; g.accounts.data = { gems: { gem_oskarr: 1, gem_abbess: 1 }, raids: {}, regionKeys: { r2: 1, r3: 1 }, preview: { r3: 1 } }; g.worldMap.showWorld(); });
+await page.evaluate(() => { const g = game; g.accounts.data = { gems: { gem_oskarr: 1, gem_abbess: 1, gem_armourer: 1 }, raids: {}, regionKeys: { r2: 1, r3: 1 }, preview: { r3: 1 } }; g.worldMap.showWorld(); });
 await page.waitForTimeout(300);
 const joeWorld = await pins();
 await page.evaluate(() => game.worldMap.showRegion('r3'));

@@ -64,6 +64,9 @@ const GROUND = {
   vigil: { walk: [0xa8acb2, 0x96999e], out: [0x7a7e84, 0x8a8e94], tsub: 2, dressed: true, tex: { set: 'trench', walk: [0.2, 0.7, 0.1, 0], out: [0.85, 0.1, 0.05, 0] } },
   // The Gantries (carvedmaps.js): iron plate, grating, snow and ice on the colossus's hull
   gantry: { walk: [0x8a8e96, 0x787c84], out: [0x5a5e66, 0x6a6e76], tsub: 2, dressed: true, tex: { set: 'hull', walk: [0.55, 0.3, 0.15, 0], out: [0.4, 0.05, 0.45, 0.1] } },
+  // The Heart (heart.js): up the Anvil's snowed iron spine, and the engine-heart's deck in the storm
+  spine: { walk: [0x8a8e96, 0x787c84], out: [0x4a4e56, 0x5a5e66], tsub: 2, bare: true, dressed: true, tex: { set: 'hull', walk: [0.6, 0.25, 0.15, 0], out: [0.45, 0.05, 0.4, 0.1] } },
+  heartArena: { walk: [0x8a8e96, 0x787c84], out: [0x2a2e36, 0x3a3e46], bare: true, dressed: true, void: true, tex: { set: 'hull', walk: [0.7, 0.2, 0.1, 0], out: [0.3, 0.1, 0.6, 0] } },
   // The Foundry Nave (carvedmaps.js): iron floor plate and grating, soot and slag, inside the colossus
   nave: { walk: [0x5a5654, 0x4a4644], out: [0x221c18, 0x2e2622], tsub: 2, dressed: true, tex: { set: 'nave', walk: [0.5, 0.25, 0.05, 0.2], out: [0.1, 0.45, 0.45, 0] } },
 };

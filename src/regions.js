@@ -13,6 +13,8 @@ import './navefoes.js'; // (the Foundry Nave's)
 import './vigilboss.js'; // (the Forge Reaches' bosses)
 import './gantryboss.js'; // (the Gantries' bosses)
 import './naveboss.js'; // (the Foundry Nave's)
+import './ferrumboss.js'; // (and its master, Saint Ferrum)
+import './heart.js'; // (the way up to him: FINAL_MODULES)
 import './deepbosses.js'; // (its bosses join boss.js BOSSES)
 
 // enemy looks per area (merged over each type's model in enemies.js): every area dresses its own
@@ -88,7 +90,7 @@ Object.assign(AREAS, {
   },
 });
 
-// ---------- Region 3: The Forge Reaches (placeholder enemies and boss until region 3's own exist) ----------
+// ---------- Region 3: The Forge Reaches ----------
 Object.assign(AREAS, {
   r3a1: {
     id: 'r3a1', region: 'r3', name: 'The Vigil Line', kind: 'city', map: 'vigil', boss: 'oskarr', open: false, after: 'r2f',
@@ -107,6 +109,10 @@ Object.assign(AREAS, {
     blurb: 'Inside the Anvil\'s hull, a cathedral-forge: black iron vaults, molten channels, presses and the Forge-Choir\'s song.',
     mix: { choir: 4, cast: 1.5, cantor: 1.2, pressguard: 0.6 }, look: {}, heavy: 'pressguard', melee: ['choir', 'cantor'],
     loot: { drum: { common: 40, uncommon: 42, rare: 18 }, chest: { uncommon: 30, rare: 47, epic: 23 }, hoard: { epic: 65, legendary: 35 } },
+  },
+  r3f: {
+    id: 'r3f', region: 'r3', name: 'The Heart', kind: 'final', boss: 'ferrum', chain: ['spine', 'heart'], open: false, needs: ['gem_oskarr', 'gem_abbess', 'gem_armourer'],
+    blurb: 'Up the Anvil\'s spine onto its back, into the storm, to the engine-heart that drives it. Saint Ferrum is wired into the forge there, and has been working for three hundred years.',
   },
 });
 
