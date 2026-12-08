@@ -913,7 +913,7 @@ export class CarvedNave extends CarvedWorm {
   plan() {
     this.Cv = carve((this.seed * 7 + 0x7a4e5) >>> 0, RECIPE.nave);
     this.L = toPlan(this.Cv, NAVE, (this.seed * 13 + 0x5eed) >>> 0);
-    this.L.shrines = { must: 'circle', pool: ['altar', 'elite'] }; // (its own, the Bellows, next)
+    this.L.shrines = { must: 'bellows', pool: ['altar', 'elite'] };
     Wormways.prototype.__proto__.plan.call(this);
   }
   get ground() { return 'nave'; }

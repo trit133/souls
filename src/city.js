@@ -55,7 +55,7 @@ export const ASHFALL = {
   shrines: { pool: ['elite', 'circle', 'altar'] },
 };
 // a shrine's colour by its kind (its crystal, beam, light and map dot)
-export const SHRINE_COLOR = { altar: 0xff3a2a, circle: 0xffc040, elite: 0xb060ff, valve: 0x5ae0b0, bells: 0xffd070, cart: 0xffa040, lantern: 0xffd890, prism: 0xb090ff, barrage: 0xff5a3a, crane: 0xc8a060 };
+export const SHRINE_COLOR = { altar: 0xff3a2a, circle: 0xffc040, elite: 0xb060ff, valve: 0x5ae0b0, bells: 0xffd070, cart: 0xffa040, lantern: 0xffd890, prism: 0xb090ff, barrage: 0xff5a3a, crane: 0xc8a060, bellows: 0xff7a2a };
 export const ARENAS = { hask: { theme: 'pit', name: 'The Penitent Pit', ground: 'arena' }, vael: { theme: 'cloister', name: 'The Cryo Cloister', ground: 'crypt' }, gorrath: { theme: 'forge', name: 'The Slag Foundry', ground: 'ash' },
   // the Sunless Deep's (dressed by deepbosses.js)
   lampking: { theme: 'lamp', name: 'The Undercroft', ground: 'deepArena' }, borer: { theme: 'nest', name: 'The Borer\'s Nest', ground: 'deepArena' }, hierophant: { theme: 'mirrors', name: 'The Hall of Mirrors', ground: 'glassArena' },
@@ -839,6 +839,7 @@ export class City {
     }
     if (S.kind === 'cart') Object.assign(seal, this.buildCart(w, x, z, mod));
     if (S.kind === 'crane') Object.assign(seal, this.buildCrane(w, x, z, mod));
+    if (S.kind === 'bellows') Object.assign(seal, this.buildBellows(w, x, z, mod));
     if (S.kind === 'lantern') Object.assign(seal, this.buildLanternHook(w, x, z, mod));
     if (S.kind === 'prism') Object.assign(seal, this.buildPrism(w, x, z, mod));
     if (S.kind === 'circle') {
@@ -935,6 +936,37 @@ export class City {
       loads.push({ g, pivot, from: { x: spot.x, z: spot.z }, ang, len, prog: 0, done: false, swing: 0 });
     }
     return { crane: { loads } };
+  }
+  // the Bellows: three great forge-bellows round the shrine, each with its pipe to the furnace at the shrine's foot, and
+  // a pressure gauge on the furnace (a dial with its safe band marked green)
+  buildBellows(w, x, z, mod) {
+    const M = w.mats, posts = this.shrinePosts(w, x, z, mod, 6.2), list = [];
+    const iron = new THREE.MeshLambertMaterial({ color: 0x3a3a40, flatShading: true }), leather = new THREE.MeshLambertMaterial({ color: 0x4a3424, flatShading: true });
+    for (const p of posts) {
+      const g = new THREE.Group(); g.position.set(p.x, w.floorAt(p.x, p.z), p.z); g.rotation.y = Math.atan2(x - p.x, z - p.z); g.userData.noMerge = true; g.userData.noSettle = true;
+      const part = (W, H, D, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), m); o.position.set(px, py, pz); g.add(o); return o; };
+      part(1.4, 0.3, 1.8, M.logDark, 0, 0.15, 0); // the stand
+      part(1.2, 0.1, 1.6, M.logDark, 0, 0.45, 0); // the bottom board
+      const fold = part(1.1, 0.5, 1.4, leather, 0, 0.75, 0); // the leather
+      const top = part(1.2, 0.1, 1.6, M.logDark, 0, 1.05, 0); // the top board, rising and falling
+      part(0.16, 0.16, 0.8, iron, 0, 0.7, 1.1); // the nozzle
+      part(0.1, 1.2, 0.1, iron, 0, 1.6, -0.7); part(1.4, 0.1, 0.1, iron, 0, 2.2, -0.7); // the pump-handle frame
+      w.add(g);
+      list.push({ x: p.x, z: p.z, g, top, fold, k: 0 });
+      // the pipe to the furnace
+      const d = Math.hypot(x - p.x, z - p.z) - 1.6; if (d > 0.5) { const pipe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, d), M.rust); pipe.position.set((p.x + x) / 2, 0.1, (p.z + z) / 2); pipe.rotation.y = Math.atan2(x - p.x, z - p.z); w.add(pipe); }
+    }
+    // the gauge: a brass dial on a post by the furnace, the safe band (45-70) painted green, a needle (0 left, 100 right)
+    const gx = x + 1.6, gz = z + 1.6, gg = new THREE.Group(); gg.position.set(gx, w.floorAt(gx, gz), gz); gg.userData.noMerge = true; gg.userData.noSettle = true;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.8, 0.15), iron); post.position.y = 0.9; gg.add(post);
+    const face = new THREE.Group(); face.position.set(0, 2.0, 0); face.rotation.y = Math.atan2(-1, -1) + Math.PI; gg.add(face);
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 18), M.brass); dial.rotation.x = Math.PI / 2; face.add(dial);
+    const band = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.38, 12, 1, Math.PI / 2 - (1.6 - 0.7 * 3.2), (0.7 - 0.45) * 3.2), new THREE.MeshBasicMaterial({ color: 0x3ad060, side: THREE.DoubleSide })); band.position.z = 0.04; face.add(band);
+    const needle = new THREE.Group(); needle.position.z = 0.06; face.add(needle);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.36, 0.02), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })); hand.position.y = 0.17; needle.add(hand);
+    w.add(gg);
+    const light = { x, y: 1.4, z, color: 0xff7a2a, power: 3, range: 9, src: {} }; w.lights.push(light);
+    return { bellows: { list, p: 20, held: 0, out: 0, seen: false, needle, light } };
   }
   // the Lantern Run: a lit brazier somewhere out along the tunnels with a lantern on its hook; carry it to the shrine
   buildLanternHook(w, x, z, mod) {

@@ -26,6 +26,7 @@ const BELL_COLORS = [0xff4a2a, 0xffd050, 0xb070ff]; // each bell its own colour,
 // the Sunless Deep's: the Ore Cart (push it home: faster with more pushing), the Lantern Run (carry the light home;
 // struck, you drop it; left on the floor it gutters out and goes back to its hook), the Prism (turn three mirrors a
 // notch a second until the beam runs home)
+const BELLOWS_REACH = 1.9, BELLOWS_PUMP = 10, BELLOWS_DECAY = 7, BELLOWS_BAND = [45, 70], BELLOWS_HOLD = 20, BELLOWS_OUT = 1.5, BELLOWS_EVERY = 7;
 const CART_REACH = 2.3, CART_SPEED = 1.5, CART_EVERY = 6, CRANE_REACH = 2.0, CRANE_SPEED = 1.3, CRANE_EVERY = 7, LANTERN_REACH = 1.4, LANTERN_HOME = 2.6, LANTERN_OUT = 8, LANTERN_EVERY = 7, MIRROR_REACH = 1.8, MIRROR_TURN = 1.0, PRISM_EVERY = 8;
 
 const rgb = (hex) => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
@@ -55,6 +56,7 @@ export class Seals {
       if (s.def.song) this.drawBells(s, dt);
       if (s.def.cart) this.drawCart(s, dt);
       if (s.def.crane) this.drawCrane(s, dt);
+      if (s.def.bellows) this.drawBellows(s, dt);
       if (s.def.lantern) this.drawLantern(s, dt);
       if (s.def.prism) this.drawPrism(s, dt);
       if (s.def.posts) this.drawFlares(s, dt);
@@ -145,6 +147,21 @@ export class Seals {
         if ((s.spawnT = (s.spawnT ?? 2) - dt) <= 0) { s.spawnT = CRANE_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
         if (CR.loads.every((L) => L.done)) this.breakSeal(s);
         else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', cr: CR.loads.map((L) => Math.round(L.prog * 10) / 10) });
+      } else if (d.kind === 'bellows') {
+        // the bellows: each one worked (someone at it) pumps the furnace's pressure up, which bleeds away on its own;
+        // in the green band it counts toward the burst; once it's been there, out of the band too long it surges
+        const B = d.bellows, ps = g.allPlayers().filter((p) => p.alive);
+        let pumps = 0;
+        for (const b of B.list) { b.on = ps.some((p) => Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < BELLOWS_REACH); if (b.on) pumps++; }
+        if (s.state === 'idle' && pumps) this.start(s);
+        if (s.state !== 'active') continue;
+        B.p = Math.max(0, Math.min(100, B.p + (pumps * BELLOWS_PUMP - BELLOWS_DECAY) * dt));
+        const inBand = B.p >= BELLOWS_BAND[0] && B.p <= BELLOWS_BAND[1];
+        if (inBand) { B.held += dt; B.seen = true; B.out = 0; }
+        else if (B.seen && (B.out += dt) >= BELLOWS_OUT) this.surge(s);
+        if ((s.spawnT = (s.spawnT ?? 3) - dt) <= 0) { s.spawnT = BELLOWS_EVERY; this.callIn(s, partyCount(2, this.world.dungeon.players), false); }
+        if (B.held >= BELLOWS_HOLD) this.breakSeal(s);
+        else if (this.sendT <= 0 && g.mp.active) g.mp.sendAll({ t: 'seal', i: d.i, s: 'p', bw: [Math.round(B.p), Math.round(B.held * 10) / 10] });
       } else if (d.kind === 'lantern') {
         const L = d.lantern, ps = g.allPlayers().filter((p) => p.alive);
         if (L.state === 'hook' || L.state === 'floor') {
@@ -211,7 +228,7 @@ export class Seals {
     s.state = 'active';
     const g = this.game;
     g.audio.play('fog');
-    g.ui.toast({ circle: 'HOLD THE UPLINK', valve: 'OPEN THE FLOOD VALVES', bells: 'RING THE BELLS AS THE CHOIR SINGS', cart: 'PUSH THE ORE CART HOME', crane: 'HAUL THE LOADS TO THE DROP', lantern: 'BRING THE LIGHT TO THE SHRINE', prism: 'TURN THE MIRRORS · BEND THE LIGHT HOME', barrage: 'LIGHT THE FLARES · CALL THE GUNS' }[s.def.kind] || 'DESTROY THE HERETIC IDOLS', 2.2);
+    g.ui.toast({ circle: 'HOLD THE UPLINK', valve: 'OPEN THE FLOOD VALVES', bells: 'RING THE BELLS AS THE CHOIR SINGS', cart: 'PUSH THE ORE CART HOME', crane: 'HAUL THE LOADS TO THE DROP', bellows: 'WORK THE BELLOWS · KEEP THE PRESSURE IN THE GREEN', lantern: 'BRING THE LIGHT TO THE SHRINE', prism: 'TURN THE MIRRORS · BEND THE LIGHT HOME', barrage: 'LIGHT THE FLARES · CALL THE GUNS' }[s.def.kind] || 'DESTROY THE HERETIC IDOLS', 2.2);
     if (s.def.song) { s.step = 0; s.playT = BELL_EVERY - 1.2; } // (the choir starts at once)
     if (!net && g.mp.active && !g.isGuest) g.mp.sendAll({ t: 'seal', i: s.def.i, s: 'a' });
   }
@@ -268,6 +285,7 @@ export class Seals {
       if (s.state === 'idle') this.start(s, true);
       if (d.v) d.v.forEach((p, k) => { const v = s.def.valves?.[k]; if (v && !v.done) v.prog = p; });
       else if (d.c != null) s.def.cart.prog = d.c;
+      else if (d.bw) { const B = s.def.bellows; [B.p, B.held] = d.bw; }
       else if (d.cr) d.cr.forEach((v, k) => { const L = s.def.crane?.loads[k]; if (L) { L.prog = v; if (v >= L.len) L.done = true; } });
       else if (d.L) { const L = s.def.lantern; [L.state, L.x, L.z] = d.L; }
       else if (d.m) d.m.forEach((n, k) => { if (s.def.prism.mirrors[k]) s.def.prism.mirrors[k].notch = n; });
@@ -464,6 +482,27 @@ export class Seals {
       if (moving && Math.random() < dt * 10) g.fx.dust({ x: px, z: pz }, 1, 0.5);
     }
   }
+  // the furnace surges (pressure out of the band too long): a ring of fire out from the shrine, the pressure thrown
+  // back down below the band and 5 s of the held time lost
+  surge(s) {
+    const d = s.def, B = d.bellows, g = this.game;
+    B.out = 0; B.p = 28; B.held = Math.max(0, B.held - 5); B.seen = false; // (no second surge until it's back in the band)
+    g.fx.shockwave(d.x, d.z, 8, 0xff6a20, 0.5); g.fx.addShake(0.6); g.audio.play('slam', 0.8);
+    g.spawnFireRing(d.x, d.z, 7.5, 0.9, 22);
+    g.ui.toastSmall?.('THE FURNACE SURGES');
+  }
+  // the bellows heave while worked; the gauge's needle shows the pressure; the furnace glows with it
+  drawBellows(s, dt) {
+    const B = s.def.bellows, g = this.game;
+    for (const b of B.list) {
+      b.k += dt * (b.on && s.state === 'active' ? 5 : 0);
+      const lift = b.on && s.state === 'active' ? Math.abs(Math.sin(b.k)) : 0.6;
+      b.top.position.y = 0.6 + lift * 0.45; b.fold.scale.y = 0.3 + lift * 0.9; b.fold.position.y = 0.5 + (0.3 + lift * 0.9) * 0.25;
+      if (b.on && Math.random() < dt * 10) g.fx.add.spawn({ x: b.x, y: 0.8, z: b.z, vy: 1, life: 0.5, size: 0.08, size1: 0.02, r: 1, g: 0.6, b: 0.2 });
+    }
+    B.needle.rotation.z = 1.6 - (B.p / 100) * 3.2;
+    B.light.power = s.state === 'broken' ? 0 : 1.5 + B.p / 14;
+  }
   // the lantern: on its hook, in the carrier's hand (its light going with them), or guttering on the floor
   drawLantern(s, dt) {
     const L = s.def.lantern, w = this.world, g = this.game;
@@ -520,6 +559,7 @@ export class Seals {
       }
       if (d.kind === 'bells') return `STRIKE THE BELLS AS THE CHOIR SINGS · ${s.step || 0}/${d.song.length}`;
       if (d.kind === 'cart') return `PUSH THE ORE CART HOME · ${Math.round(d.cart.prog / d.cart.len * 100)}%`;
+      if (d.kind === 'bellows') { const B = d.bellows, inB = B.p >= BELLOWS_BAND[0] && B.p <= BELLOWS_BAND[1]; return `WORK THE BELLOWS · PRESSURE ${Math.round(B.p)} ${inB ? 'IN THE GREEN' : B.p < BELLOWS_BAND[0] ? 'TOO LOW' : 'TOO HIGH'} · ${Math.floor(B.held)}/${BELLOWS_HOLD}s`; }
       if (d.kind === 'crane') return `HAUL THE LOADS · ${d.crane.loads.filter((L) => L.done).length}/3`;
       if (d.kind === 'lantern') return d.lantern.state === 'carried' ? (d.lantern.who === p ? 'CARRY THE LANTERN TO THE SHRINE · DON\'T GET HIT' : 'GUARD THE LANTERN-BEARER') : d.lantern.state === 'floor' ? `PICK UP THE LANTERN · ${Math.ceil(d.lantern.t)}s` : 'FETCH THE LANTERN FROM ITS HOOK';
       if (d.kind === 'prism') { const at = d.prism.mirrors.find((m) => Math.hypot(p.pos.x - m.x, p.pos.z - m.z) < MIRROR_REACH); return `TURN THE MIRRORS · ${d.prism.mirrors.filter((m) => m.notch === m.want).length}/3 RIGHT${at ? ' · TURNING' : ' · STAND AT A MIRROR'}`; }
