@@ -59,7 +59,7 @@ import { noteKill, restockAll, relicsWanted, bazaarPerks } from './traders.js';
 import { Ragdolls } from './ragdoll.js';
 import { Gore, BLADES } from './gore.js';
 import { TrainPads } from './trainpads.js';
-import { RuneRuntime, grantRune, ownsRune, VAREK_RUNES, KILN_RUNES, RUNES } from './runes.js';
+import { RuneRuntime, grantRune, ownsRune, VAREK_RUNES, KILN_RUNES, FERRUM_RUNES, RUNES } from './runes.js';
 import { rollDefenses, enemyMitigate, enemyBuildMul, critRoll, RES_ELEMS } from './defenses.js';
 import { ELITE } from './enemies.js';
 import { currentRecord } from './records.js';
@@ -1497,6 +1497,10 @@ class Game {
       if (this.accounts.user && enc.boss?.cfg?.id === 'kilnfather' && KILN_RUNES.some((id) => !ownsRune(this.accounts.data, id))) {
         for (const id of KILN_RUNES) grantRune(this.accounts.data, id);
         setTimeout(() => this.ui.toast('THE KILNFATHER\'S FIVE RUNES ARE YOURS · socket them in your tree', 4), 5200);
+      }
+      if (this.accounts.user && enc.boss?.cfg?.id === 'ferrum' && FERRUM_RUNES.some((id) => !ownsRune(this.accounts.data, id))) {
+        for (const id of FERRUM_RUNES) grantRune(this.accounts.data, id);
+        setTimeout(() => this.ui.toast('SAINT FERRUM\'S FIVE RUNES ARE YOURS · socket them in your tree', 4), 5200);
       }
       if (this.accounts.user && enc.boss?.cfg?.id === 'varek' && VAREK_RUNES.some((id) => !ownsRune(this.accounts.data, id))) {
         for (const id of VAREK_RUNES) grantRune(this.accounts.data, id);

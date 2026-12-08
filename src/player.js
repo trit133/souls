@@ -435,7 +435,7 @@ export class Player extends Actor {
     this.maxSt = this.st = Math.round((c.st + (T.st || 0) + RL.util.st + BZ.st) * (1 + pct('stPct')));
     this.flasks = this.maxFlasks = c.flasks + (T.flask || 0) + BZ.flasks;
     this.potionMul = 1 + pct('potion');
-    this.maxMana = this.mana = c.caster ? 100 + (T.mana || 0) + BZ.mana : 0;
+    this.maxMana = this.mana = c.caster ? 100 + (T.mana || 0) + BZ.mana + (RL.util.mana || 0) : 0;
     // what this character took from each region master it has beaten (regionbuffs.js): health, damage, mana / stamina
     const RB = buffMul(game.accounts.user ? game.accounts.data : null, kind);
     this.maxHp = this.hp = Math.round(this.maxHp * RB.hp); this.dmgMul *= RB.dmg;

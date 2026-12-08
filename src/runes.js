@@ -16,6 +16,8 @@ import * as THREE from 'three';
 import { NUM } from './scale.js';
 import { owned } from './skilltree.js';
 import { buildHumanoid } from './models.js';
+import { TYPES } from './enemies.js';
+const TYPES_OF = (k) => TYPES[k]; // (the Reaches' summons wear their own kind's looks)
 
 export const RUNE_TYPES = {
   roll: { name: 'Roll', color: '#6ab4ff', hex: 0x6ab4ff, desc: 'Changes your roll. Never on a cooldown.' },
@@ -146,11 +148,68 @@ Object.assign(RUNES, {
   first_glass: { type: 'util', kind: 'unique', region: 'r2', name: 'The First Glass', desc: '+400 health and +10 stamina, and once a raid you rise again with 30% health when you would fall.', fx: { hp: 400, st: 10, winds: 1 },
     glyph: G('...#.../..###../.#.#.#./#######/.#.#.#./..###../...#...') },
 });
+// ---------- the Forge Reaches (region 3, 2026-12-07): 10 runes, 10 supports and Saint Ferrum's 5, forged from the
+// Reaches' materials. Kept tame, as the design has them (docs/region3-design.md 10) ----------
+Object.assign(RUNES, {
+  snow_step: { type: 'roll', kind: 'main', region: 'r3', name: 'Snow-Step', desc: 'Your roll leaves a trail of frost for 3 s: enemies on it move 10% slower, and the cold builds on them.', fx: { ember: 0.6, trailEl: 'frost', trailHex: 0xc8e8ff, trailT: 3, trailSlow: 0.1 },
+    recipe: { frozen_coal: 6, trench_scrap: 4, bale_wire: 2 }, glyph: G('...#.../.#.#.#./..###../#######/..###../.#.#.#./...#...') },
+  anvil_roll: { type: 'roll', kind: 'main', region: 'r3', name: 'Anvil-Roll', desc: 'Your roll ends in a small shockwave (0.5 m round you) that hurts a little and breaks a weak enemy\'s guard.', fx: { quake: { r: 0.5, dmg: 6, poise: 30 } },
+    recipe: { hull_plate: 3, trench_scrap: 6, slag_bolt: 2 }, glyph: G('.......//.#####./..###../...#.../.#####./#######/.......') },
+  furnace_aura: { type: 'aura', kind: 'main', region: 'r3', name: 'Furnace-Aura', desc: 'A furnace\'s warmth round you: enemies within 3 m take 2 fire damage a second.', fx: { r: 3, burn: 1, el: 'fire', hex: 0xff7a2a },
+    recipe: { frozen_coal: 5, slag_bolt: 3, trench_scrap: 4 }, glyph: G('...#.../..#.#../.#.#.#./.#.#.#./.#####./#.....#/#######') },
+  blizzard_aura: { type: 'aura', kind: 'main', region: 'r3', name: 'Blizzard-Aura', desc: 'A cold wind round you: enemies within 3 m move 8% slower.', fx: { r: 3, slow: 0.08, hex: 0xc8e8ff },
+    recipe: { frozen_coal: 4, bale_wire: 4, hull_plate: 2 }, glyph: G('#.....#/.#.#.#./..###../.##.##./..###../.#.#.#./#.....#') },
+  conscript_wave: { type: 'summon', kind: 'main', region: 'r3', name: 'Conscript-Wave', desc: 'Calls two Frostbitten Conscripts to your side for 10 s: they charge the nearest enemy and cut at it. 30 s cooldown.', fx: { pet: 'conscript', dur: 10, cd: 30, n: 2 },
+    recipe: { trench_scrap: 8, bale_wire: 3, chain_link: 2 }, glyph: G('.#...#./###.###/.#...#./.#...#./##...##/.#...#./.#...#.') },
+  choir_summon: { type: 'summon', kind: 'main', region: 'r3', name: 'Choir-Summon', desc: 'Calls a Forge-Choir Acolyte to fight beside you for 15 s, swinging its hammer-pike. 45 s cooldown.', fx: { pet: 'acolyte', dur: 15, cd: 45 },
+    recipe: { slag_bolt: 4, chain_link: 3, frozen_coal: 3 }, glyph: G('...#.../..###../...#.../.#####./...#.../..#.#../.#...#.') },
+  rally_cry: { type: 'buff', kind: 'main', region: 'r3', name: 'Rally Cry', desc: 'For 8 s you deal 20% more damage. Three times a raid.', fx: { buff: 'rally', dur: 8, uses: 3 },
+    recipe: { trench_scrap: 6, bale_wire: 3, slag_bolt: 2 }, glyph: G('..#.#../.#####./..#.#../.#####./..#.#../...#.../...#...') },
+  forge_surge: { type: 'buff', kind: 'main', region: 'r3', name: 'Forge Surge', desc: 'For 6 s you attack 25% faster. Three times a raid.', fx: { buff: 'surge', dur: 6, uses: 3 },
+    recipe: { frozen_coal: 5, slag_bolt: 3, chain_link: 2 }, glyph: G('...##../..##.../.##..../#######/....##./...##../..##...') },
+  vigil_endurance: { type: 'util', kind: 'main', region: 'r3', name: 'Vigil\'s Endurance', desc: '+50 health.', fx: { hp: 50 },
+    recipe: { hull_plate: 3, trench_scrap: 4 }, glyph: G('.......//.##.##./#######/.#####./..###../...#.../.......') },
+  siege_stamina: { type: 'util', kind: 'main', region: 'r3', name: 'Siege-Stamina', desc: '+15 stamina.', fx: { st: 15 },
+    recipe: { frozen_coal: 4, bale_wire: 3 }, glyph: G('.......//#.#.#.#/#.#.#.#/#######/.#####./..###..') },
+  // (supports: each strengthens its type)
+  packed_snow: { type: 'roll', kind: 'support', region: 'r3', name: 'Packed Snow', desc: 'Support · Roll: +0.5 m roll distance.', fx: { dist: 0.1 },
+    recipe: { frozen_coal: 3, trench_scrap: 3 }, glyph: G('.......//.#.#.#./#######/.#.#.#./.......//') },
+  hobnails: { type: 'roll', kind: 'support', region: 'r3', name: 'Hobnails', desc: 'Support · Roll: whatever your roll leaves behind (a trail, a shockwave) lasts or reaches 30% more.', fx: { rollPow: 0.3 },
+    recipe: { slag_bolt: 2, trench_scrap: 4 }, glyph: G('.......//#.#.#.#/.......//#.#.#.#/.......//') },
+  brazier_coals: { type: 'aura', kind: 'support', region: 'r3', name: 'Brazier Coals', desc: 'Support · Aura: +1 m radius.', fx: { auraRm: 1 },
+    recipe: { frozen_coal: 4, slag_bolt: 2 }, glyph: G('.......//..###../.#####./#######/.#####./.......') },
+  bitter_wind: { type: 'aura', kind: 'support', region: 'r3', name: 'Bitter Wind', desc: 'Support · Aura: +4% slow and +1 burn a second.', fx: { auraSlow: 0.04, auraBurn: 0.5 },
+    recipe: { bale_wire: 3, frozen_coal: 3 }, glyph: G('.......//####.../..#####/####.../..#####/.......') },
+  muster_roll: { type: 'summon', kind: 'support', region: 'r3', name: 'Muster Roll', desc: 'Support · Summon: summons last 4 s longer.', fx: { petDur: 4 },
+    recipe: { trench_scrap: 4, chain_link: 2 }, glyph: G('#######/#.....#/#.###.#/#.....#/#.###.#/#.....#/#######') },
+  drill_sergeant: { type: 'summon', kind: 'support', region: 'r3', name: 'Drill Sergeant', desc: 'Support · Summon: 8 s off the summon\'s cooldown.', fx: { petCdS: 8 },
+    recipe: { bale_wire: 3, slag_bolt: 2 }, glyph: G('..###../...#.../#######/...#.../..#.#../.#...#./.......') },
+  spare_rations: { type: 'buff', kind: 'support', region: 'r3', name: 'Spare Rations', desc: 'Support · Buff: your rune buff can be used once more a raid.', fx: { buffUses: 1 },
+    recipe: { frozen_coal: 3, hull_plate: 2 }, glyph: G('.......//.#####./.#.#.#./.#####./.#.#.#./.#####.') },
+  long_watch: { type: 'buff', kind: 'support', region: 'r3', name: 'Long Watch', desc: 'Support · Buff: your rune buff lasts 2 s longer.', fx: { buffDur: 2 },
+    recipe: { trench_scrap: 3, frozen_coal: 3 }, glyph: G('..###../.#...#./#..#..#/#..##.#/#.....#/.#...#./..###..') },
+  greatcoat: { type: 'util', kind: 'support', region: 'r3', name: 'Greatcoat', desc: 'Support · Utility: +40 health.', fx: { hp: 40 },
+    recipe: { bale_wire: 3, trench_scrap: 3 }, glyph: G('..###../.#####./#.###.#/#.###.#/..###../..#.#../..#.#..') },
+  hot_tea: { type: 'util', kind: 'support', region: 'r3', name: 'Hot Tea', desc: 'Support · Utility: +8 stamina and +8 mana.', fx: { st: 8, mana: 8 },
+    recipe: { frozen_coal: 3, slag_bolt: 1 }, glyph: G('..#.#../...#.../.#####./.#...##/.#...##/.#####./.......') },
+  // Saint Ferrum's five: one of each type, his reward
+  ferrum_step: { type: 'roll', kind: 'unique', region: 'r3', name: 'Ferrum\'s Step', desc: 'Your roll leaves a trail of furnace-light for 5 s that burns enemies on it hard, in your chest glow\'s colour.', fx: { ember: 2.5, trailEl: 'fire', trailGlow: true, trailT: 5 },
+    glyph: G('#.....#/.#...#./..#.#../...#.../..#.#../.#...#./#######') },
+  anvil_presence: { type: 'aura', kind: 'unique', region: 'r3', name: 'Anvil\'s Presence', desc: 'The weight of the Anvil round you: enemies within 5 m move 15% slower and take 5 fire damage a second.', fx: { r: 5, slow: 0.15, burn: 2.5, el: 'fire', hex: 0xff6a1a },
+    glyph: G('.......//#######/.#####./...#.../.#####./#######/.......') },
+  saints_champion: { type: 'summon', kind: 'unique', region: 'r3', name: 'Saint\'s Champion', desc: 'Calls Saint Ferrum\'s echo for 20 s: every 4 s he strikes the anvil and a ring of fire breaks out 3 m round him. 90 s cooldown.', fx: { pet: 'ferrum', dur: 20, cd: 90 },
+    glyph: G('.#.#.#./#.....#/..###../.#####./..###../.#.#.#./#######') },
+  ferrum_blessing: { type: 'buff', kind: 'unique', region: 'r3', name: 'Ferrum\'s Blessing', desc: 'For 12 s you deal 40% more damage. Twice a raid.', fx: { buff: 'blessing', dur: 12, uses: 2 },
+    glyph: G('...#.../.#.#.#./..###../#######/..###../.#.#.#./...#...') },
+  anvil_revive: { type: 'util', kind: 'unique', region: 'r3', name: 'Anvil\'s Revive', desc: 'Once a raid, when you would fall, you rise again with 30% health instead.', fx: { winds: 1 },
+    glyph: G('...#.../..###../...#.../.#####./.#####./.#####./#######') },
+});
+export const FERRUM_RUNES = ['ferrum_step', 'anvil_presence', 'saints_champion', 'ferrum_blessing', 'anvil_revive'];
 export const VAREK_RUNES = ['sandevistan', 'varek_halo', 'sentinel_echo', 'last_stand', 'archon_mantle'];
 export const KILN_RUNES = ['kilnwalk', 'kiln_halo', 'glass_golem', 'molten_heart', 'first_glass'];
 // a rune buff's effect: damage dealt, attack speed and move speed multiplied, damage taken multiplied (take)
-export const BUFF_FX = { fury: { dmg: 1.15 }, iron: { take: 0.8 }, stand: { dmg: 1.25 }, kiln: { dmg: 1.12, take: 0.9 }, swift: { aspd: 1.25, move: 1.15 }, molten: { dmg: 1.2, aspd: 1.15, take: 0.85 } };
-const BUFF_RGB = { fury: [1, 0.3, 0.2], iron: [0.6, 0.7, 0.9], stand: [1, 0.85, 0.3], kiln: [1, 0.55, 0.15], swift: [0.6, 0.9, 1], molten: [1, 0.45, 0.1] };
+export const BUFF_FX = { fury: { dmg: 1.15 }, iron: { take: 0.8 }, stand: { dmg: 1.25 }, kiln: { dmg: 1.12, take: 0.9 }, swift: { aspd: 1.25, move: 1.15 }, molten: { dmg: 1.2, aspd: 1.15, take: 0.85 }, rally: { dmg: 1.2 }, surge: { aspd: 1.25 }, blessing: { dmg: 1.4 } };
+const BUFF_RGB = { fury: [1, 0.3, 0.2], iron: [0.6, 0.7, 0.9], stand: [1, 0.85, 0.3], kiln: [1, 0.55, 0.15], swift: [0.6, 0.9, 1], molten: [1, 0.45, 0.1], rally: [1, 0.4, 0.3], surge: [1, 0.75, 0.3], blessing: [1, 0.85, 0.45] };
 export const RUNE_ORDER = Object.keys(RUNES).sort((a, b) => TYPE_ORDER.indexOf(RUNES[a].type) - TYPE_ORDER.indexOf(RUNES[b].type) || ['main', 'support', 'unique'].indexOf(RUNES[a].kind) - ['main', 'support', 'unique'].indexOf(RUNES[b].kind));
 export const kindLabel = (R) => `${RUNE_TYPES[R.type].name}${R.kind === 'support' ? ' support' : R.kind === 'unique' ? ' · unique' : ''} rune`;
 
@@ -203,33 +262,34 @@ export function setSocket(d, kind, node, id) {
 
 // ---------- what a character's socketed runes add up to (only sockets in nodes they own count) ----------
 export function runeLoadout(d, kind) {
-  const L = { roll: { dist: 1, ember: 0, sande: false }, aura: null, summon: null, buff: null, util: { hp: 0, st: 0, winds: 0, maim: 0 }, ids: [] };
+  const L = { roll: { dist: 1, ember: 0, sande: false }, aura: null, summon: null, buff: null, util: { hp: 0, st: 0, mana: 0, winds: 0, maim: 0 }, ids: [] };
   if (!d) return L;
   const have = owned(d, kind), list = Object.entries(socketed(d, kind)).filter(([n, id]) => have.has(n) && RUNES[id] && ownsRune(d, id)).map(([, id]) => id);
   return loadoutOf(list);
 }
 // what a set of socketed runes adds up to (also used by the tests: scripts/deep-runes.mjs)
 export function loadoutOf(list) {
-  const L = { roll: { dist: 1, ember: 0, sande: false }, aura: null, summon: null, buff: null, util: { hp: 0, st: 0, winds: 0, maim: 0 }, ids: [] };
+  const L = { roll: { dist: 1, ember: 0, sande: false }, aura: null, summon: null, buff: null, util: { hp: 0, st: 0, mana: 0, winds: 0, maim: 0 }, ids: [] };
   L.ids = list;
-  const sup = { dist: 0, rollPow: 0, auraR: 0, auraPow: 0, pets: 0, petCd: 0, buffDur: 0, buffUses: 0 };
+  const sup = { dist: 0, rollPow: 0, auraR: 0, auraPow: 0, pets: 0, petCd: 0, buffDur: 0, buffUses: 0, auraRm: 0, auraSlow: 0, auraBurn: 0, petDur: 0, petCdS: 0 };
   let roll = null;
   for (const id of list) {
     const R = RUNES[id], f = R.fx;
-    if (R.kind === 'support') { for (const k in sup) sup[k] += f[k] || 0; L.util.hp += f.hp || 0; L.util.st += f.st || 0; L.util.maim += f.maim || 0; continue; }
+    if (R.kind === 'support') { for (const k in sup) sup[k] += f[k] || 0; L.util.hp += f.hp || 0; L.util.st += f.st || 0; L.util.mana += f.mana || 0; L.util.maim += f.maim || 0; continue; }
     if (R.type === 'roll') roll = R;
     else if (R.type === 'aura') L.aura = { id, r: f.r, slow: f.slow || 0, burn: f.burn || 0, el: f.el || 'fire', hex: f.hex ?? (R.kind === 'unique' ? 0xff5a2a : f.slow && !f.burn ? 0x6ab4ff : 0xff8a3a) };
-    else if (R.type === 'summon') L.summon = { id, pet: f.pet, dur: f.dur, cd: f.cd, n: 1 };
-    else if (R.type === 'buff') L.buff = { id, buff: f.buff, dur: f.dur, uses: 1 };
-    else { L.util.hp += f.hp || 0; L.util.winds += f.winds || 0; L.util.st += f.st || 0; }
+    else if (R.type === 'summon') L.summon = { id, pet: f.pet, dur: f.dur, cd: f.cd, n: f.n || 1 };
+    else if (R.type === 'buff') L.buff = { id, buff: f.buff, dur: f.dur, uses: f.uses || 1 };
+    else { L.util.hp += f.hp || 0; L.util.winds += f.winds || 0; L.util.st += f.st || 0; L.util.mana += f.mana || 0; }
   }
   const pow = 1 + sup.rollPow;
   L.roll.dist = 1 + ((roll?.fx.dist || 0) * pow) + sup.dist;
-  if (roll?.fx.ember) { L.roll.ember = roll.fx.ember * pow; L.roll.trailEl = roll.fx.trailEl || 'fire'; L.roll.trailHex = roll.fx.trailHex ?? null; L.roll.trailGlow = !!roll.fx.trailGlow; }
+  if (roll?.fx.ember) { L.roll.ember = roll.fx.ember * pow; L.roll.trailEl = roll.fx.trailEl || 'fire'; L.roll.trailHex = roll.fx.trailHex ?? null; L.roll.trailGlow = !!roll.fx.trailGlow; L.roll.trailT = (roll.fx.trailT || 2.5) * (roll.fx.trailT ? pow : 1); L.roll.trailSlow = roll.fx.trailSlow || 0; }
+  if (roll?.fx.quake) L.roll.quake = { r: roll.fx.quake.r * pow, dmg: roll.fx.quake.dmg, poise: roll.fx.quake.poise }; // (Anvil-Roll: a shockwave where the roll ends)
   if (roll?.fx.heal) L.roll.heal = roll.fx.heal * pow;
   if (roll?.fx.sande) { L.roll.sande = true; L.roll.sandeT = 0.9 * pow; }
-  if (L.aura) { L.aura.r *= 1 + sup.auraR; L.aura.slow *= 1 + sup.auraPow; L.aura.burn *= 1 + sup.auraPow; }
-  if (L.summon) { L.summon.n += sup.pets; L.summon.cd *= Math.max(0.4, 1 - sup.petCd); }
+  if (L.aura) { L.aura.r = L.aura.r * (1 + sup.auraR) + sup.auraRm; L.aura.slow = (L.aura.slow + sup.auraSlow) * (1 + sup.auraPow); L.aura.burn = (L.aura.burn + sup.auraBurn) * (1 + sup.auraPow); }
+  if (L.summon) { L.summon.n += sup.pets; L.summon.dur += sup.petDur; L.summon.cd = Math.max(5, L.summon.cd * Math.max(0.4, 1 - sup.petCd) - sup.petCdS); }
   if (L.buff) { L.buff.dur += sup.buffDur; L.buff.uses += sup.buffUses; }
   return L;
 }
@@ -283,6 +343,18 @@ function petModel(pet) {
     if (rig.shadow) rig.shadow.visible = false;
     const core = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.4, 0.2), glow(0xff6a1a, 0.9)); core.position.y = 0.4; rig.j.torso.add(core);
     g.add(rig.root); parts.rig = rig;
+  } else if (pet === 'conscript' || pet === 'acolyte') {
+    // the Reaches' own on your side (Jonah, 2026-12-06: friendly Conscripts and Acolytes): their looks, a green glint
+    const T = TYPES_OF(pet === 'conscript' ? 'conscript' : 'choir');
+    const rig = buildHumanoid({ ...(T?.model || {}), eyes: 0x6aff9a, scale: pet === 'conscript' ? 0.95 : 1 });
+    g.add(rig.root); parts.rig = rig;
+  } else if (pet === 'ferrum') {
+    // Saint Ferrum's echo: the smith in furnace-light, an anvil before him
+    const rig = buildHumanoid({ scale: 1.4, skin: 0x5a4a40, cloth: 0x2a1e18, armor: 0x3a3a42, head: 'bare', weapon: 'club', eyes: 0xffc060, bulk: 1.35 });
+    const m = glow(0xffa040, 0.42);
+    rig.root.traverse((o) => { if (o.isMesh && o !== rig.shadow) o.material = m; });
+    if (rig.shadow) rig.shadow.visible = false;
+    g.add(rig.root); parts.rig = rig;
   } else {
     // Varek's echo: his shape in burning light
     const rig = buildHumanoid({ scale: 1.3, skin: 0x5a5048, cloth: 0x1e1c20, armor: 0x34343c, accent: 0x6a1412, head: 'horned', weapon: 'greatsword', eyes: 0xffb040, bulk: 1.2 });
@@ -293,10 +365,12 @@ function petModel(pet) {
   }
   return { g, parts };
 }
-const TARGET_R = { skull: 9, hound: 12, echo: 10, wisp: 9, grub: 11, golem: 10 };
+const TARGET_R = { skull: 9, hound: 12, echo: 10, wisp: 9, grub: 11, golem: 10, conscript: 12, acolyte: 10, ferrum: 9 };
 // the Deep's summons ride the March's behaviours: the wisp a servo-skull's, the grub a hound's, the golem the echo's
-const BEHAVE = { skull: 'skull', wisp: 'skull', hound: 'hound', grub: 'hound', echo: 'echo', golem: 'echo' };
-const PET_HIT = { skull: [6, 'phys', 0x9affb0], wisp: [8, 'fire', 0xffa040], hound: [8, 'phys'], grub: [9, 'poison'], echo: [14, 'fire'], golem: [17, 'bleed'] };
+const BEHAVE = { skull: 'skull', wisp: 'skull', hound: 'hound', grub: 'hound', echo: 'echo', golem: 'echo', conscript: 'echo', acolyte: 'echo', ferrum: 'echo' }; // (the Reaches': a friendly Conscript or Acolyte, Ferrum's echo)
+const PET_HIT = { skull: [6, 'phys', 0x9affb0], wisp: [8, 'fire', 0xffa040], hound: [8, 'phys'], grub: [9, 'poison'], echo: [14, 'fire'], golem: [17, 'bleed'], conscript: [7, 'phys'], acolyte: [10, 'phys'], ferrum: [20, 'fire'] };
+// (how long between their blows, and Ferrum's echo's ring: he strikes the anvil, not a swing)
+const PET_CD = { conscript: 1.0, acolyte: 1.4, ferrum: 4 };
 
 export class RuneRuntime {
   constructor(game) { this.game = game; this.reset(); }
@@ -374,7 +448,7 @@ export class RuneRuntime {
       this.emberT = 0.07;
       const hex = L.roll.trailGlow ? (p.rig.chestGlow ?? 0xff6a1a) : L.roll.trailHex ?? 0xff6a1a; // (the Kilnwalk's glass: your chest glow's colour)
       const m = new THREE.Mesh(new THREE.CircleGeometry(0.45, 8), glow(hex, 0.45)); m.rotation.x = -Math.PI / 2; m.userData.hex = hex; m.position.set(p.pos.x, 0.05 + (p.pos.y || 0), p.pos.z); g.scene.add(m);
-      this.embers.push({ x: p.pos.x, z: p.pos.z, t: 2.5, m });
+      this.embers.push({ x: p.pos.x, z: p.pos.z, t: L.roll.trailT || 2.5, m, slow: L.roll.trailSlow || 0 });
     }
     if (L.roll.heal && !this.lastRoll && p.alive) { // (Lantern Step: a little health back with each roll)
       const got = Math.min(p.maxHp - p.hp, p.maxHp * L.roll.heal); p.hp += got;
@@ -385,6 +459,15 @@ export class RuneRuntime {
       if ((this.ghostT -= dt) <= 0) { this.ghostT = 0.05; this.afterimage(p, p.rig.chestGlow ?? 0x8ad8ff); }
     }
     this.lastRoll = true;
+  }
+  // Anvil-Roll: a small shockwave where the roll ends (it breaks a weak enemy's guard)
+  rollQuake(p) {
+    const g = this.game, Q = this.L.roll.quake;
+    g.fx.shockwave?.(p.pos.x, p.pos.z, Q.r + 0.6, 0xd8d0c0, 0.3); g.fx.dust?.({ x: p.pos.x, z: p.pos.z }, 6, 0.6); g.audio.play('slam', 0.25);
+    for (const e of g.enemiesAll()) if (e.alive && !e.reserve && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < Q.r + 0.4 + (e.radius || 0.4)) {
+      const hp0 = e.hp, d = Q.dmg * NUM * (p.dmgMul || 1), r = e.receive({ dmg: d, poise: Q.poise, srcPos: p.pos, attacker: p, noKnock: true });
+      if (r !== 'none') g.dmgPops(e, { phys: e.puppet ? d : hp0 - e.hp }, 'me');
+    }
   }
   afterimage(p, hex) {
     const g = this.game, c = p.rig.root.clone(true), m = glow(hex, 0.5);
@@ -409,6 +492,7 @@ export class RuneRuntime {
     let s = 1;
     const own = this.L?.aura, p = this.p;
     if (own?.slow && p?.alive && Math.hypot(x - p.pos.x, z - p.pos.z) < own.r) s *= 1 - own.slow;
+    for (const E of this.embers || []) if (E.slow && Math.hypot(x - E.x, z - E.z) < 0.9) { s *= 1 - E.slow; break; } // (Snow-Step's frost underfoot)
     for (const r of this.game.mp.active ? this.game.mp.peers.values() : []) {
       const a = r.net?.ra;
       if (a && r.alive && a[1] > 0 && Math.hypot(x - r.pos.x, z - r.pos.z) < a[0]) s *= 1 - a[1];
@@ -480,8 +564,13 @@ export class RuneRuntime {
       let moving = false;
       if (d > reach) { const sp = Math.min(d - reach, 4.5 * dt), to = new THREE.Vector3(pos.x + (dx / d) * sp, 0, pos.z + (dz / d) * sp); g.world.resolve(pos, to, 0.5); pos.x = to.x; pos.z = to.z; moving = true; }
       if (d > 0.01) P.yaw = Math.atan2(dx, dz);
-      if (tgt && d <= reach + 0.2 && P.cd <= 0) {
-        P.cd = 1.3; P.swing = 0.5;
+      if (P.pet === 'ferrum' && tgt && d <= reach + 1.5 && P.cd <= 0) {
+        // Ferrum's echo strikes the anvil: a ring of fire 3 m round him
+        P.cd = PET_CD.ferrum; P.swing = 0.5;
+        for (const e of g.enemiesAll()) if (e.alive && Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 3 + (e.radius || 0.4)) this.damage(e, hitDmg, hitEl);
+        g.fx.shockwave?.(pos.x, pos.z, 3, 0xffa040, 0.45); g.fx.addShake?.(0.2); g.audio.play('slam', 0.6);
+      } else if (P.pet !== 'ferrum' && tgt && d <= reach + 0.2 && P.cd <= 0) {
+        P.cd = PET_CD[P.pet] || 1.3; P.swing = 0.5;
         for (const e of g.enemiesAll()) if (e.alive && Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 2.8 && Math.cos(Math.atan2(e.pos.x - pos.x, e.pos.z - pos.z) - P.yaw) > 0) this.damage(e, hitDmg, hitEl);
         g.fx.shockwave?.(pos.x + Math.sin(P.yaw) * 1.4, pos.z + Math.cos(P.yaw) * 1.4, 1.6, P.pet === 'golem' ? 0x8ae0ff : 0xff6a2a, 0.35); g.audio.play('heavySwing', 0.6);
       }
@@ -503,7 +592,7 @@ export class RuneRuntime {
   update(dt) {
     const g = this.game, p = this.p, L = this.L;
     if (!p || !L) return;
-    if (p.state !== 'roll') this.lastRoll = false;
+    if (p.state !== 'roll') { if (this.lastRoll && L.roll.quake && p.alive) this.rollQuake(p); this.lastRoll = false; }
     this.foeSlowT = Math.max(0, this.foeSlowT - dt);
     p.summonCd = Math.max(0, p.summonCd - dt);
     if (p.buffT > 0 && (p.buffT -= dt) <= 0) { this.endBuff(); g.ui.toastSmall?.('Your rune buff fades'); }

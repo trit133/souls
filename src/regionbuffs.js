@@ -16,7 +16,7 @@ const descOf = (k, kind) => (typeof BUFFS[k].desc === 'function' ? BUFFS[k].desc
 export const MASTERS = [
   { region: 'r1', boss: 'varek', name: 'Archon Varek', head: 'varek', color: 0xff8a3a },
   { region: 'r2', boss: 'kilnfather', name: 'the Kilnfather', head: 'kiln', color: 0xff5a10 },
-  { region: 'r3', boss: null, name: 'the master of the Forge Reaches', head: null, color: 0xd8402a },
+  { region: 'r3', boss: 'ferrum', name: 'Saint Ferrum', head: 'ferrum', color: 0xffa040 },
   { region: 'r4', boss: null, name: 'the master of the Drowned Choir', head: null, color: 0x5a8a6a },
 ];
 export const buffsOf = (data, kind) => data?.regionBuffs?.[kind] || {};
@@ -61,6 +61,10 @@ function trophy(M, won) {
   } else if (M.head === 'kiln') { // the Kilnfather's head of half-cooled glass, the fire still moving in it
     bx(g, 0.18, 0.2, 0.18, new THREE.MeshBasicMaterial({ color: 0xff6a1a }), 0, 0.22, 0);
     bx(g, 0.26, 0.28, 0.26, L(0x2a4a58, { transparent: true, opacity: 0.55 }), 0, 0.23, 0);
+  } else if (M.head === 'ferrum') { // Saint Ferrum's head, dark as cooling iron, his eyes the forge, his halo of nails behind
+    bx(g, 0.24, 0.26, 0.24, L(0x5a4a40), 0, 0.22, 0); bx(g, 0.2, 0.08, 0.1, L(0x24242a), 0, 0.13, 0.08);
+    for (const s of [-1, 1]) bx(g, 0.05, 0.025, 0.01, new THREE.MeshBasicMaterial({ color: 0xffc060 }), s * 0.05, 0.25, 0.125);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; bx(g, 0.02, 0.08, 0.02, L(0x3a3a42), Math.cos(a) * 0.19, 0.28 + Math.sin(a) * 0.19, -0.1); }
   } else bx(g, 0.24, 0.28, 0.24, L(0x5a5050), 0, 0.22, 0);
   return g;
 }
