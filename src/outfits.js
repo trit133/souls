@@ -107,6 +107,27 @@ const DEEP = {
 DEEP.knight.pitbreaker = [{ id: 'piston', name: 'Pit-Breaker', desc: 'A banded iron head round the piston, its slag-glow at the seams, steam pipes down the haft.' }, { id: 'glass', name: 'Glass Ram', desc: 'The head cast in black seer-glass, the fire caught inside it.', special: true }];
 DEEP.rogue.chakrams = [{ id: 'ring', name: 'Seer-Glass Rings', desc: 'Pale glass rings with toothed edges and a thread of light.' }, { id: 'mirror', name: 'Mirror Moons', desc: 'Crescents of mirror-glass, an edge of light inside each.', special: true }];
 DEEP.mage.censer = [{ id: 'miner', name: "Miner's Censer", desc: 'A black iron lantern on a chain, its panes aglow.' }, { id: 'thurible', name: 'Glass Thurible', desc: 'A globe of seer-glass in a brass cage, the fire drifting in it.', special: true }];
+// the Forge Reaches' sets (forgearmory.js builds them; 2026-12-07): two per class, a piece for every armour slot
+const FORGE = {
+  knight: {
+    helmet: [{ id: 'anvilward', name: "Anvil-Warden's Helm", desc: 'A riveted bucket helm, its visor a grate of furnace-glass glowing at the slits.', special: true }, { id: 'marshal', name: "Marshal's Spiked Helm", desc: 'A tall spiked helm under a frozen horsehair crest, a brass breath-mask.', special: true }],
+    pauldron: [{ id: 'anvilward', name: "Anvil-Warden's Pauldrons", desc: 'Stacked boiler plates, a vent on each breathing embers.', special: true }, { id: 'marshal', name: "Marshal's Epaulettes", desc: 'Iron epaulettes with rotted gold fringe and a campaign plate.' }],
+    chest: [{ id: 'anvilward', name: "Anvil-Warden's Cuirass", desc: 'Soot-black plate, a furnace seam glowing down the breastbone.', special: true }, { id: 'marshal', name: "Marshal's Greatcoat", desc: 'A stiff frost-rimed greatcoat over a breastplate, medals in rows.', special: true }],
+    legs: [{ id: 'anvilward', name: "Anvil-Warden's Greaves", desc: 'Heavy riveted shins, heat-scarred knee cops.' }, { id: 'marshal', name: "Marshal's Boots", desc: 'Knee boots splinted with iron, wire wound round the calves.' }],
+  },
+  rogue: {
+    cloak: [{ id: 'smock', name: 'Snow-Smock', desc: 'A hooded white smock, ragged at the hem, snow shedding off it.', special: true }, { id: 'gargoyle', name: "Gargoyle's Mantle", desc: 'A short cape of stone-grey scales folded like wings.' }],
+    mask: [{ id: 'gashood', name: 'Gas-Hood', desc: 'A canvas hood with round goggle-lenses and a filter snout.' }, { id: 'gargoyle', name: "Gargoyle's Face", desc: 'A grinning carved-stone face-plate, cracked across.' }],
+    shirt: [{ id: 'trench', name: 'Trench Jerkin', desc: 'Quilted padding under a leather jerkin, wire-cutters on the belt.' }, { id: 'gargoyle', name: "Gargoyle's Hide", desc: 'A close stone-textured vest, iron rings at the seams.' }],
+    band: [{ id: 'wire', name: 'Wire-Wraps', desc: 'Forearms bound in barbed wire over leather.' }, { id: 'talons', name: "Gargoyle's Talons", desc: 'Clawed bracers, stone-tipped.' }],
+  },
+  mage: {
+    shoulder: [{ id: 'choir', name: 'Choir Mantle', desc: 'A heavy chasuble collar hung with votive ingots, one still glowing.', special: true }, { id: 'stormrod', name: 'Lightning-Rod Pauldron', desc: 'An iron spire on one shoulder, sparks crawling up it.', special: true }],
+    shirt: [{ id: 'choir', name: 'Choir Robe', desc: 'A scorched cassock, molten channels stitched in glowing thread.', special: true }, { id: 'storm', name: 'Storm Vestment', desc: 'A dark oilskin vestment wound with copper wire.', special: true }],
+    pants: [{ id: 'choir', name: 'Choir Skirts', desc: "Leather smith's skirts over iron-shod boots, steam at the hem." }, { id: 'storm', name: 'Copper-Wound Leggings', desc: 'Wrapped legs, copper bands at knee and ankle.' }],
+  },
+};
+for (const [kind, slots] of Object.entries(FORGE)) for (const [slot, list] of Object.entries(slots)) (DEEP[kind][slot] ||= []).push(...list); // (sold and given out with the Deep's: joeandre has them all)
 for (const [kind, slots] of Object.entries(DEEP)) for (const [slot, list] of Object.entries(slots)) {
   const into = slot === 'pauldron' ? ['pauldronL', 'pauldronR'] : slot === 'band' ? ['bandL', 'bandR'] : [slot];
   for (const sl of into) { PIECES[kind][sl] ||= []; for (const p of list) if (!PIECES[kind][sl].some((q) => q.id === p.id)) PIECES[kind][sl].push({ ...p, deep: true }); }
