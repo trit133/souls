@@ -718,6 +718,199 @@ const CENSER_COMBOS = [
   { id: 'ember', name: 'Ember Step', desc: 'An underswing, a roll, then the lantern dragged round at ankle height, the floor catching fire in an arc.', steps: [[A, 'e1', 0.25], [R, 'roll', 0.38], [A, 'eSweep']] },
 ];
 
+// ================= THE SIEGE-LANCE (Templar, the Forge Reaches) =================
+// a bayonet-lance carried at the hip, both hands on the haft: fast thrusts run straight out (the greatsword's solved
+// thrust poses: the left hand closes on the haft by itself, models.js FEEL siegelance), a sweep, a charge. Its special
+// plants it butt-first and braces (forgeweapons.js brace); Ferrum's Siege-Lance: the tip furnace-hot, a burning line
+export const BRACE = { dur: 3, evoDur: 4, cd: 8, take: 0.5, push: 14, burn: { len: 3.2, r: 0.9, dur: 2.2 } };
+const lburn = (p, g) => { if (p.evo === 'ferrumLance') g.forgew?.burnLine(p); };
+export const LANCE_ATTACKS = {
+  l1: {
+    dur: 0.62, cost: 14, next: 'l2', combo: [0.26, 0.62], cancel: 0.34, track: 0.25, trail: [0.16, 0.28], sfx: [0.16, 'swing'], hand: 'R',
+    keys: [[0.1, { grip: 1, torso: [-0.1, -0.7, 0], ...GS_COCK, ...crouch(0.6) }], [0.22, { grip: 1, torso: [0.45, 0.05, 0], ...GS_THRUST, ...lunge(1.2) }], [0.46, { grip: 1, torso: [0.3, 0, 0], ...GS_THRUST, ...lunge(0.9) }]],
+    hits: [{ t0: 0.18, t1: 0.28, range: 3.1, arc: 0.9, dmg: 24, poise: 16, cut: 'stab' }],
+    move: [[0.12, 0.26, 0.6]], onTime: [{ t: 0.22, fn: lburn }],
+  },
+  l2: {
+    dur: 0.66, cost: 15, next: 'l3', combo: [0.28, 0.66], cancel: 0.36, track: 0.25, trail: [0.18, 0.3], sfx: [0.18, 'swing'], hand: 'R',
+    keys: [[0.1, { grip: 1, torso: [-0.1, -0.75, 0], ...GS_COCK, ...crouch(0.7) }], [0.24, { grip: 1, torso: [0.5, 0.1, 0], ...GS_THRUST, ...lunge(1.3) }], [0.5, { grip: 1, torso: [0.35, 0, 0], ...GS_THRUST, ...lunge(1.0) }]],
+    hits: [{ t0: 0.2, t1: 0.3, range: 3.2, arc: 0.9, dmg: 26, poise: 18, cut: 'stab' }],
+    move: [[0.14, 0.28, 0.7]], onTime: [{ t: 0.24, fn: lburn }],
+  },
+  l3: {
+    dur: 0.9, cost: 20, next: 'l1', combo: [0.44, 0.9], cancel: 0.56, track: 0.3, trail: [0.26, 0.4], sfx: [0.26, 'heavySwing'], hand: 'R',
+    keys: [[0.16, { grip: 1, torso: [-0.15, -0.85, 0], ...GS_COCK_DEEP, ...crouch(1.0) }], [0.32, { grip: 1, torso: [0.7, 0, 0], ...GS_PLUNGE, ...DEEP_LUNGE }], [0.7, { grip: 1, torso: [0.55, 0, 0], ...GS_PLUNGE, ...lunge(1.3) }]],
+    hits: [{ t0: 0.28, t1: 0.4, range: 3.8, arc: 0.8, dmg: 38, poise: 30, cut: 'stab' }],
+    move: [[0.2, 0.36, 1.2]], onHitShake: 0.3, onTime: [{ t: 0.32, fn: lburn }],
+  },
+  // heavy: the long thrust, run all the way out and through (two in a line)
+  heavy: {
+    dur: 1.1, cost: 30, next: 'l1', combo: [0.62, 1.1], cancel: 0.7, track: 0.4, trail: [0.4, 0.56], sfx: [0.4, 'heavySwing'], hand: 'R', armor: [0.2, 0.6],
+    keys: [[0.32, { grip: 1, torso: [-0.2, -0.9, 0], head: [0, 0.5, 0], ...GS_COCK_DEEP, ...crouch(1.2) }], [0.48, { grip: 1, torso: [0.75, 0, 0], ...GS_PLUNGE, ...DEEP_LUNGE }], [0.86, { grip: 1, torso: [0.6, 0, 0], ...GS_PLUNGE, ...lunge(1.2) }]],
+    hits: [{ t0: 0.44, t1: 0.58, range: 4.2, arc: 0.8, dmg: 56, poise: 52, cut: 'stab' }],
+    move: [[0.36, 0.52, 1.6]], onHitShake: 0.5, heavyHit: true, onTime: [{ t: 0.48, fn: lburn }],
+  },
+  // the special: the lance planted butt-first (forgeweapons.js: the brace itself)
+  brace: {
+    dur: 0.5, cost: 10, cancel: 0.5, track: 0.3, hand: 'R',
+    keys: [[0.2, { grip: 1, torso: [0.35, 0, 0], ...GS_FLAT_FRONT, ...crouch(1.3), by: -0.36 }], [0.45, { grip: 1, torso: [0.3, 0, 0], ...GS_FLAT_FRONT, ...crouch(1.3), by: -0.36 }]],
+    hits: [], onTime: [{ t: 0.22, fn: (p, g) => g.forgew?.brace(p) }],
+  },
+};
+function lanceCombos(P) {
+  return {
+    lc2: withDmg(P.l2, [30], { cost: 16 }),
+    // Thrust Line: (two thrusts) a third, longer, that runs through two in a line
+    lLine: { ...P.l3, comboMove: true, cost: 22, hits: [{ t0: 0.28, t1: 0.42, range: 4.6, arc: 0.7, dmg: 52, poise: 40, cut: 'stab' }], finisher: 'Thrust Line' },
+    // Sweep and Brace: (the long thrust, a thrust) a wide sweep all round, then braced a moment
+    lSweep: {
+      dur: 1.2, cost: 28, comboMove: true, track: 0.1, trail: [0.14, 0.6], hand: 'R', sfx: [0.14, 'heavySwing'], cancel: 0.9, armor: [0, 0.7],
+      keys: [[0.14, { hips: [0, -1.4, 0], torso: [0.2, -0.4, 0], ...GS_SWEEP_R, ...crouch(0.8) }], [0.5, { hips: [0, 4.9, 0], torso: [0.3, 0.4, 0], ...GS_SWEEP_L, ...crouch(0.9) }], [0.9, { hips: [0, 6.28, 0], torso: [0.35, 0, 0], ...GS_FLAT_FRONT, ...crouch(1.3), by: -0.36 }]],
+      hits: [{ t0: 0.16, t1: 0.56, range: 3.4, arc: 6.3, dmg: 44, poise: 30 }],
+      move: [[0.05, 0.5, 0.6]], onTime: [{ t: 0.9, fn: (p, g) => g.forgew?.brace(p, 1) }],
+      onHitShake: 0.4, heavyHit: true, finisher: 'Sweep and Brace',
+    },
+    lUp: withDmg(P.l1, [26], { cost: 14 }),
+    // Bayonet Charge: (a thrust, a roll) a lunge of three metres, the lance through the first it meets
+    lCharge: {
+      dur: 1.1, cost: 30, comboMove: true, track: 0.35, trail: [0.24, 0.5], hand: 'R', sfx: [0.22, 'heavySwing'], cancel: 0.8, armor: [0, 0.6],
+      keys: [[0.14, { grip: 1, torso: [-0.1, -0.8, 0], ...GS_COCK_DEEP, ...crouch(1.0) }], [0.32, { grip: 1, torso: [0.75, 0, 0], ...GS_PLUNGE, ...DEEP_LUNGE }], [0.7, { grip: 1, torso: [0.6, 0, 0], ...GS_PLUNGE, ...lunge(1.3) }]],
+      hits: [{ t0: 0.24, t1: 0.46, range: 3.6, arc: 1.0, dmg: 64, poise: 70, knock: 'heavy', cut: 'stab' }],
+      move: [[0.16, 0.44, 3.2]], onHitShake: 0.6, heavyHit: true, finisher: 'Bayonet Charge', onTime: [{ t: 0.32, fn: lburn }],
+    },
+  };
+}
+const LANCE_COMBOS = [
+  { id: 'line', name: 'Thrust Line', desc: 'Two quick thrusts, then a third run out further, through two in a line.', steps: [[A, 'l1', 0.26], [A, 'lc2', 0.28], [A, 'lLine']] },
+  { id: 'sweep', name: 'Sweep and Brace', desc: 'The long thrust, a thrust, then the lance swept all the way round you, and braced a moment after.', steps: [[H, 'heavy', 0.6], [A, 'lUp', 0.26], [A, 'lSweep']] },
+  { id: 'charge', name: 'Bayonet Charge', desc: 'A thrust, a roll in, then a lunge of three metres, the lance through the first it meets.', steps: [[A, 'l1', 0.26], [R, 'roll', 0.4], [A, 'lCharge']] },
+];
+
+// ================= THE SIEGE-HOOKS (Shrike, the Forge Reaches) =================
+// a climbing hook in each hand (the Vigil's trench-clearing tools): quick raking cuts that bleed (a share of each cut
+// turned to bleed), one hand then the other. Its special fires a hook on its line (forgeweapons.js hookPull);
+// the Abbess's Siege-Hooks: chain-blades, a harder pull (heavies too), more bleed
+export const HOOKPULL = { reach: 9, cd: 5, cost: 14, pullLight: 5.5, pullSelf: 0.22, evoBleed: 0.45, bleed: 0.3 };
+export const HOOK_ATTACKS = {
+  h1: {
+    dur: 0.42, cost: 10, next: 'h2', combo: [0.16, 0.42], cancel: 0.22, track: 0.3, trail: [0.1, 0.2], sfx: [0.1, 'swing'], hand: 'R',
+    keys: [[0.08, { torso: [0.1, -0.4, 0], ...CK_WIND_R, ...CK_GUARD_L, ...lunge(0.6) }], [0.2, { torso: [0.2, 0.4, 0], ...CK_CUT_R, ...CK_GUARD_L, ...lunge(0.9) }]],
+    hits: [{ t0: 0.12, t1: 0.2, range: 2.1, arc: 1.8, dmg: 15, poise: 8, cut: 'slash' }], convert: { bleed: 0.3 },
+    move: [[0.08, 0.18, 0.4]],
+  },
+  h2: {
+    dur: 0.44, cost: 10, next: 'h3', combo: [0.16, 0.44], cancel: 0.24, track: 0.3, trail: [0.1, 0.22], sfx: [0.1, 'swing'], hand: 'L',
+    keys: [[0.08, { torso: [0.1, 0.4, 0], ...CK_WIND_L, ...CK_GUARD_R, ...lunge(0.6) }], [0.2, { torso: [0.2, -0.4, 0], ...CK_CUT_L, ...CK_GUARD_R, ...lunge(0.9) }]],
+    hits: [{ t0: 0.12, t1: 0.22, range: 2.1, arc: 1.8, dmg: 16, poise: 8, cut: 'slash' }], convert: { bleed: 0.3 },
+    move: [[0.08, 0.2, 0.4]],
+  },
+  h3: {
+    dur: 0.6, cost: 14, next: 'h1', combo: [0.3, 0.6], cancel: 0.36, track: 0.3, trail: [0.14, 0.3], sfx: [0.14, 'swing'], hand: 'R',
+    keys: [[0.1, { torso: [0, 0, 0], ...CK_WIND_R, ...CK_WIND_L, ...crouch(0.6) }], [0.26, { torso: [0.3, 0, 0], ...CK_CUT_R, ...CK_CUT_L, ...lunge(1.1) }]],
+    hits: [{ t0: 0.18, t1: 0.3, range: 2.2, arc: 2.2, dmg: 24, poise: 14, cut: 'slash' }], convert: { bleed: 0.3 },
+    move: [[0.1, 0.28, 0.6]],
+  },
+  // heavy: both hooks hooked in and torn out (a long rake)
+  heavy: {
+    dur: 0.8, cost: 22, next: 'h1', combo: [0.42, 0.8], cancel: 0.5, track: 0.35, trail: [0.26, 0.42], sfx: [0.26, 'heavySwing'], hand: 'R',
+    keys: [[0.2, { torso: [-0.3, 0, 0], ...CK_WIND_R, ...CK_WIND_L, ...crouch(0.9) }], [0.36, { torso: [0.6, 0, 0], ...CK_CUT_R, ...CK_CUT_L, ...lunge(1.4) }], [0.62, { torso: [0.4, 0, 0], ...CK_CUT_R, ...CK_CUT_L, ...lunge(1.0) }]],
+    hits: [{ t0: 0.3, t1: 0.42, range: 2.4, arc: 1.6, dmg: 40, poise: 28, cut: 'slash' }], convert: { bleed: 0.35 },
+    move: [[0.22, 0.4, 1.0]], heavyHit: true,
+  },
+};
+function hookCombos(P) {
+  return {
+    hc2: withDmg(P.h2, [18], { cost: 10 }),
+    // Flurry Cut: (two cuts) five quick slashes, each one bleeding
+    hFlurry: {
+      dur: 1.0, cost: 24, comboMove: true, track: 0.4, trail: [0.08, 0.8], hand: 'R', sfx: [0.08, 'swing'], cancel: 0.76,
+      keys: [[0.08, { ...CK_CUT_R, ...CK_WIND_L, ...lunge(0.8) }], [0.24, { ...CK_WIND_R, ...CK_CUT_L, ...lunge(0.9) }], [0.4, { ...CK_CUT_R, ...CK_WIND_L, ...lunge(1.0) }], [0.56, { ...CK_WIND_R, ...CK_CUT_L, ...lunge(1.0) }], [0.74, { ...CK_CUT_R, ...CK_CUT_L, ...lunge(1.2) }]],
+      hits: [0.06, 0.22, 0.38, 0.54, 0.7].map((t0) => ({ t0, t1: t0 + 0.08, range: 2.2, arc: 2.0, dmg: 14, poise: 6, cut: 'slash' })), convert: { bleed: 0.55 },
+      move: [[0.05, 0.75, 1.0]], finisher: 'Flurry Cut',
+    },
+    hUp: withDmg(P.h1, [16], { cost: 10 }),
+    // Cross Hook: (the rake, a cut) both hooks crossed and torn across: a deep bleed, and its weapon torn loose a while
+    hCross: {
+      dur: 0.9, cost: 26, comboMove: true, track: 0.35, trail: [0.26, 0.42], hand: 'R', sfx: [0.26, 'heavySwing'], cancel: 0.66,
+      keys: [[0.2, { torso: [-0.2, 0, 0], ...CK_WIND_R, ...CK_WIND_L, ...crouch(0.8) }], [0.36, { torso: [0.5, 0, 0], ...CK_CUT_R, ...CK_CUT_L, ...lunge(1.3) }], [0.7, { torso: [0.4, 0, 0], ...CK_CUT_R, ...CK_CUT_L, ...lunge(1.0) }]],
+      hits: [{ t0: 0.3, t1: 0.42, range: 2.4, arc: 1.4, dmg: 46, poise: 40, cut: 'slash' }], convert: { bleed: 0.5 },
+      move: [[0.22, 0.4, 0.9]], onTime: [{ t: 0.4, fn: (p, g) => g.forgew?.disarm(p, 2.6, 1.4, 3) }], heavyHit: true, finisher: 'Cross Hook',
+    },
+    // Spin Dance: (a cut, a roll) both hooks spun round you: light, no bleed, everything thrown back
+    hSpin: {
+      dur: 0.9, cost: 22, comboMove: true, track: 0.1, trail: [0.1, 0.62], hand: 'R', sfx: [0.1, 'swing'], cancel: 0.7,
+      keys: [[0.1, { hips: [0, -1.6, 0], ...CK_WIND_R, ...CK_WIND_L, ...crouch(0.7) }], [0.36, { hips: [0, 3.14, 0], ...CK_CUT_R, ...CK_CUT_L, ...crouch(0.8) }], [0.62, { hips: [0, 6.28, 0], ...CK_GUARD_R, ...CK_GUARD_L, ...crouch(0.6) }]],
+      hits: [{ t0: 0.1, t1: 0.36, range: 2.6, arc: 6.3, dmg: 18, poise: 20 }, { t0: 0.38, t1: 0.62, range: 2.6, arc: 6.3, dmg: 18, poise: 20 }],
+      move: [[0.05, 0.6, 0.6]], onTime: [{ t: 0.62, fn: (p, g) => g.deepw?.shove(p, 3, 6.3, 12) }], finisher: 'Spin Dance',
+    },
+  };
+}
+const HOOK_COMBOS = [
+  { id: 'flurry', name: 'Flurry Cut', desc: 'Two cuts, then five quick slashes one hand after the other, each one bleeding.', steps: [[A, 'h1', 0.16], [A, 'hc2', 0.16], [A, 'hFlurry']] },
+  { id: 'cross', name: 'Cross Hook', desc: 'The rake, a cut, then both hooks crossed and torn across: a deep bleed, and its weapon torn loose for 3 s.', steps: [[H, 'heavy', 0.42], [A, 'hUp', 0.16], [H, 'hCross']] },
+  { id: 'spin', name: 'Spin Dance', desc: 'A cut, a roll, then both hooks spun round you: light cuts all round, everything thrown back.', steps: [[A, 'h1', 0.16], [R, 'roll', 0.4], [A, 'hSpin']] },
+];
+
+// ================= THE SIGNAL-STAFF (Adept, the Forge Reaches) =================
+// a flare-pistol on a staff: aimed and fired from the shoulder (the staff's level pose), signal rounds that burn; the
+// third of a burst marks (marked: +20% damage from everything, 3 s). Its special fires three flares in an arc that
+// stand as a wall of light (forgeweapons.js flareWall); Ferrum's Signal-Staff: the storm strikes two, the wall 4 s
+export const SIGNAL = { speed: 22, life: 0.8, dmg: 20, mark: { dur: 3, mul: 1.2 }, wall: { mana: 30, cd: 10, dur: 3, evoDur: 4, w: 7, at: 4, dmg: 8, slow: 2 },
+  ground: { r: 3, dur: 4 }, storm: { dmg: 110, poise: 80, r: 1.6, reach: 22 } };
+const shoot = (p, g, o) => g.forgew?.flareShot(p, o);
+export const SIGNAL_ATTACKS = {
+  s1: {
+    dur: 0.5, cost: 6, next: 's2', combo: [0.2, 0.5], cancel: 0.3, track: 0.45, hand: 'R', sfx: [0.14, 'bow'],
+    keys: [[0.08, { torso: [0, 0.2, 0], ...ST_LEVEL }], [0.18, { torso: [-0.05, 0.2, 0], ...ST_RECOIL }], [0.4, { torso: [0, 0.2, 0], ...ST_LEVEL }]],
+    hits: [], onTime: [{ t: 0.14, fn: (p, g) => shoot(p, g, {}) }],
+  },
+  s2: {
+    dur: 0.5, cost: 6, next: 's3', combo: [0.2, 0.5], cancel: 0.3, track: 0.45, hand: 'R', sfx: [0.14, 'bow'],
+    keys: [[0.08, { torso: [0, 0.2, 0], ...ST_LEVEL }], [0.18, { torso: [-0.05, 0.2, 0], ...ST_RECOIL }], [0.4, { torso: [0, 0.2, 0], ...ST_LEVEL }]],
+    hits: [], onTime: [{ t: 0.14, fn: (p, g) => shoot(p, g, {}) }],
+  },
+  s3: {
+    dur: 0.7, cost: 8, next: 's1', combo: [0.32, 0.7], cancel: 0.42, track: 0.45, hand: 'R', sfx: [0.2, 'bow'],
+    keys: [[0.12, { torso: [0, 0.2, 0], ...ST_LEVEL }], [0.24, { torso: [-0.1, 0.2, 0], ...ST_RECOIL }], [0.56, { torso: [0, 0.2, 0], ...ST_LEVEL }]],
+    hits: [], onTime: [{ t: 0.2, fn: (p, g) => shoot(p, g, { big: true }) }],
+  },
+  // heavy: a heavier round, slower, that bursts where it lands
+  heavy: {
+    dur: 0.9, cost: 14, next: 's1', combo: [0.5, 0.9], cancel: 0.6, track: 0.5, hand: 'R', sfx: [0.34, 'bow'],
+    keys: [[0.2, { torso: [0.1, 0.3, 0], ...ST_LEVEL, ...crouch(0.5) }], [0.36, { torso: [-0.15, 0.2, 0], ...ST_RECOIL, ...crouch(0.6) }], [0.7, { torso: [0, 0.2, 0], ...ST_LEVEL }]],
+    hits: [], onTime: [{ t: 0.34, fn: (p, g) => shoot(p, g, { burst: 2.2, big: true }) }],
+  },
+};
+function signalCombos(P) {
+  return {
+    sc2: { ...P.s2, comboMove: true },
+    // Signal Burst: (two rounds) three quick rounds, and the last marks what it hits
+    sBurst: {
+      dur: 0.8, cost: 12, comboMove: true, track: 0.5, hand: 'R', sfx: [0.1, 'bow'], cancel: 0.6,
+      keys: [[0.08, { torso: [0, 0.2, 0], ...ST_LEVEL }], [0.14, { ...ST_RECOIL }], [0.3, { ...ST_LEVEL }], [0.36, { ...ST_RECOIL }], [0.52, { ...ST_LEVEL }], [0.58, { ...ST_RECOIL }], [0.75, { ...ST_LEVEL }]],
+      hits: [], onTime: [{ t: 0.1, fn: (p, g) => shoot(p, g, {}) }, { t: 0.32, fn: (p, g) => shoot(p, g, {}) }, { t: 0.54, fn: (p, g) => shoot(p, g, { mark: true, big: true }) }], finisher: 'Signal Burst',
+    },
+    sUp: { ...P.s1, comboMove: true },
+    // Ground Flare: (the heavy round, a round) a flare lobbed high that lands and burns a while
+    sGround: {
+      dur: 0.9, cost: 16, comboMove: true, track: 0.4, hand: 'R', sfx: [0.3, 'bow'], cancel: 0.7,
+      keys: [[0.2, { torso: [-0.3, 0.2, 0], ...ST_HIGH_R }], [0.34, { torso: [-0.1, 0.2, 0], ...ST_LEVEL }], [0.7, { ...ST_LEVEL }]],
+      hits: [], onTime: [{ t: 0.32, fn: (p, g) => g.forgew?.groundFlare(p) }], finisher: 'Ground Flare',
+    },
+    // Storm Call: (a round, a roll) the staff raised to the storm for two seconds; lightning on the marked
+    sStorm: {
+      dur: 2.4, cost: 20, comboMove: true, track: 0.2, hand: 'R', cancel: 2.1, armor: [0.2, 2.1],
+      keys: [[0.3, { torso: [-0.3, 0, 0], ...ST_HIGH_R, armL: [-2.4, 0, 0.4], foreL: [-0.3, 0, 0] }], [2.0, { torso: [-0.3, 0, 0], ...ST_HIGH_R, armL: [-2.4, 0, 0.4], foreL: [-0.3, 0, 0] }], [2.3, { ...ST_LEVEL }]],
+      hits: [], onTime: [{ t: 0.3, fn: (p, g) => g.forgew?.stormCharge(p) }, { t: 2.0, fn: (p, g) => g.forgew?.stormCall(p) }], finisher: 'Storm Call',
+    },
+  };
+}
+const SIGNAL_COMBOS = [
+  { id: 'burst', name: 'Signal Burst', desc: 'Two rounds, then three quick ones: the last marks what it hits (+20% damage from everything for 3 s).', steps: [[A, 's1', 0.2], [A, 'sc2', 0.2], [A, 'sBurst']] },
+  { id: 'ground', name: 'Ground Flare', desc: 'The heavy round, a round, then a flare lobbed high that lands and burns for 4 s.', steps: [[H, 'heavy', 0.5], [A, 'sUp', 0.2], [H, 'sGround']] },
+  { id: 'storm', name: 'Storm Call', desc: 'A round, a roll, then the staff raised to the storm for 2 s: lightning strikes the marked (mark them first with Signal Burst).', steps: [[A, 's1', 0.2], [R, 'roll', 0.4], [H, 'sStorm']] },
+];
+
 // a region weapon's class overrides (player.js weaponChar adds the combos). trail 'glow': the swing trail takes the
 // wearer's chest glow colour
 export const WEAPON_SETS = {
@@ -728,4 +921,8 @@ export const WEAPON_SETS = {
   pitbreaker: { style: 'piston', attacks: PIT_ATTACKS, extra: pitCombos, light: 'p1', combos: PIT_COMBOS, special: 'piston', dual: false, trail: 'glow', model: { weapon: 'pitbreaker', shield: false } },
   chakrams: { style: 'chakram', attacks: CHAKRAM_ATTACKS, extra: chakramCombos, light: 'c1', combos: CHAKRAM_COMBOS, special: 'orbit', dual: true, trail: 'glow', model: { weapon: 'chakrams' } },
   censer: { style: 'censer', attacks: CENSER_ATTACKS, extra: censerCombos, light: 'e1', combos: CENSER_COMBOS, special: 'flare', dual: false, boltHeavy: false, trail: 'glow', model: { weapon: 'censer' } },
+  // the Forge Reaches'
+  siegelance: { style: 'spear', attacks: LANCE_ATTACKS, extra: lanceCombos, light: 'l1', combos: LANCE_COMBOS, special: 'brace', dual: false, trail: 'glow', model: { weapon: 'siegelance', shield: false } },
+  siegehooks: { style: 'chakram', attacks: HOOK_ATTACKS, extra: hookCombos, light: 'h1', combos: HOOK_COMBOS, special: 'hookpull', dual: true, trail: 'glow', model: { weapon: 'siegehooks' } },
+  signalstaff: { style: 'staff', attacks: SIGNAL_ATTACKS, extra: signalCombos, light: 's1', combos: SIGNAL_COMBOS, special: 'flarewall', dual: false, boltHeavy: false, trail: 'glow', model: { weapon: 'signalstaff' } },
 };

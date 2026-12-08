@@ -65,6 +65,27 @@ export const WEAPONS = {
     special: { name: 'Blinding Flare', desc: 'Hold the lantern up and it flares white-hot (30 mana): everything within 6 m reels, blinded, and burns a little; a boss only falters, slowed for 2.5 s. Ready again after 12 s.' },
     evo: { id: 'wildfire', name: 'Wildfire', desc: 'Fire spreads: every 0.8 s the flames leap from each burning enemy to the nearest one not yet burning (up to three at a time).',
       recipe: { lamp_oil: 8, glowcap: 6, pit_timber: 4, borer_tooth: 3, geode_heart: 1 } } },
+
+  // ---- The Forge Reaches (2026-12-07): the siege's weapons and the forge's. Anything of theirs that burns, sparks
+  // or glows takes your chest glow's colour (forgeweapons.js) ----
+  siegelance: { kind: 'knight', region: 'r3', name: 'Siege-Lance', short: 'Lance', icon: 'w_siegelance', slots: ['siegelance'],
+    desc: 'A bayonet-lance from the siege lines, for charging trenches: carried at the hip in both hands, fast thrusts run straight out, a long reach. Its heavy runs all the way out and through.',
+    recipe: { trench_scrap: 14, hull_plate: 6, frozen_coal: 6, slag_bolt: 4, bale_wire: 3, forge_glass: 2, saint_iron: 2, anvil_heartshard: 1 },
+    special: { name: 'Brace', desc: 'Plant the lance butt-first and brace for 3 s: blows from the front only half get through, and whatever struck you is thrown back off the point. Ready again after 8 s.' },
+    evo: { id: 'ferrumLance', name: 'Ferrum\'s Siege-Lance', desc: 'The lance\'s tip glows furnace-hot: every thrust leaves a short line of fire on the floor ahead, and Brace holds for 4 s.',
+      recipe: { trench_scrap: 8, slag_bolt: 6, frozen_coal: 4, saint_iron: 3, anvil_heartshard: 1 } } },
+  siegehooks: { kind: 'rogue', region: 'r3', name: 'Siege-Hooks', short: 'Hooks', icon: 'w_siegehooks', slots: ['siegehooks'],
+    desc: 'A climbing hook in each hand, the Vigil\'s trench-clearing tools: quick raking cuts, one hand then the other, and every cut bleeds. Its heavy hooks both in and tears them out.',
+    recipe: { bale_wire: 14, chain_link: 6, trench_scrap: 6, hull_plate: 4, frozen_coal: 3, saint_iron: 2, forge_glass: 2, anvil_heartshard: 1 },
+    special: { name: 'Hook Pull', desc: 'Fire a hook on its line at the nearest enemy ahead (9 m): a light one is dragged to you; anything heavy, you\'re pulled to it, set up behind for the cut. Ready again after 5 s.' },
+    evo: { id: 'chainBlades', name: 'The Abbess\'s Siege-Hooks', desc: 'The hooks become chain-blades: Hook Pull drags heavy enemies to you too, and your cuts bleed faster.',
+      recipe: { bale_wire: 8, chain_link: 6, hull_plate: 4, saint_iron: 3, anvil_heartshard: 1 } } },
+  signalstaff: { kind: 'mage', region: 'r3', name: 'Signal-Staff', short: 'Signal-Staff', icon: 'w_signalstaff', slots: ['signalstaff'],
+    desc: 'A flare-pistol mounted on a staff: fired from the shoulder, its signal rounds burn, and the third of a burst marks what it hits (marked: +20% damage from everything for 3 s). Its heavy is a heavier round that bursts.',
+    recipe: { frozen_coal: 12, slag_bolt: 8, trench_scrap: 6, chain_link: 4, bale_wire: 3, forge_glass: 2, saint_iron: 2, anvil_heartshard: 1 },
+    special: { name: 'Flare Wall', desc: 'Fire three flares in an arc ahead that stand as a wall of light for 3 s (30 mana): enemies crossing it burn and are slowed for 2 s. Ready again after 10 s.' },
+    evo: { id: 'lightningRod', name: 'Ferrum\'s Signal-Staff', desc: 'The staff becomes a lightning-rod: Storm Call strikes two (the marked one and the nearest to it), and the Flare Wall stands for 4 s.',
+      recipe: { frozen_coal: 8, slag_bolt: 6, forge_glass: 4, saint_iron: 3, anvil_heartshard: 1 } } },
 };
 export const BASE_WEAPON = { knight: 'sword', rogue: 'daggers', mage: 'spellknife' };
 // the regions, in order (the crafting menu shows a slot for each, empty until the region is in the game)
@@ -132,6 +153,16 @@ export const WEAPON_ICONS = {
   w_censer: { pal: { o: O, h: '#3a2616', s: '#8a8e96', g: '#b89a4a', f: '#ff8a2a', F: '#ffd060', d: '#2a2a2e' }, rows: [
     '...oo...........', '..ohho..........', '..ohho..........', '...oso..........', '....oso.........', '.....oso........', '......oso.......',
     '.......oso......', '........ogo.....', '.......ogggo....', '......odfFfdo...', '......ofFFFfo...', '......odfFfdo...', '.......ogggo....', '........ooo.....', '................'] },
+  // the Forge Reaches': a bayonet-lance, two climbing hooks, a flare-pistol on a staff
+  w_siegelance: { pal: { o: O, s: '#c8ccd2', S: '#8a8e96', h: '#3a2616', H: '#5a3e26', i: '#4a4e56', g: '#8a6a34' }, rows: [
+    '..............oo', '.............oso', '............osSo', '...........osSo.', '..........oiSo..', '.........oiio...', '........oHho....',
+    '.......oHho.....', '......oHho......', '.....oggo.......', '....oHho........', '...oHho.........', '..oHho..........', '.oiio...........', '.oio............', '..o.............'] },
+  w_siegehooks: { pal: { o: O, s: '#c8ccd2', S: '#8a8e96', h: '#3a2616', c: '#4a4a52', r: '#ff7a3a' }, rows: [
+    '................', '..ooo......ooo..', '.osSSo....oSSso.', '.os.oSo..oSo.so.', '..o..os..so..o..', '......oSSo......', '......ocSo......',
+    '.....ohhco......', '....ohho.oho....', '...ohho...oho...', '..ohho.....oho..', '..oco.......oco.', '..oo.........oo.', '................', '................', '................'] },
+  w_signalstaff: { pal: { o: O, w: '#4a3a2a', W: '#6a5038', i: '#4a4e56', I: '#7a7e86', f: '#ff7a2a', F: '#ffd060' }, rows: [
+    '...........oo...', '.........ooFfo..', '........oIIffo..', '........oiIIo...', '.......ooiio....', '.......owio.....', '......owWo......',
+    '.....owWo.......', '....owWo........', '...owWo.........', '..owWo..........', '.owWo...........', 'owWo............', 'oio.............', 'oo..............', '................'] },
 };
 const iconCache = new Map();
 // the weapon's icon (shade: 'dark' draws it as a black silhouette with a faint edge, for one not yet made)

@@ -18,6 +18,7 @@ import { AREAS, areaOpen, masterKills } from './regions.js';
 import { needsPick, showPick } from './regionbuffs.js';
 import { armorFx } from './deeparmory.js';
 import { DeepWeapons } from './deepweapons.js';
+import { ForgeWeapons } from './forgeweapons.js';
 import { DEEP_PIECES, pieceKey } from './outfits.js';
 import { WorldMap } from './worldmap.js';
 import { gemFor, ITEMS, addItems, countItems, itemsText } from './items.js';
@@ -326,7 +327,7 @@ class Game {
     this.projectiles.forEach((p) => this.scene.remove(p.mesh)); this.projectiles = []; this.pfx?.clear(); this.rings = [];
     this.clearRelics();
     for (const S of this.sigils || []) this.scene.remove(S.g); this.sigils = []; // (a sigil or a laser left from the last run)
-    this.deepw?.clear();
+    this.deepw?.clear(); this.forgew?.clear();
     for (const B of this.beams || []) B.t = B.dur; this.updateBeams(0);
     this.clearHearts();
     this.layout = layout;
@@ -532,6 +533,7 @@ class Game {
     this.bazaar = new Bazaar(this);
     this.runes = new RuneRuntime(this);
     this.deepw = new DeepWeapons(this); // (the Sunless Deep's weapons at work: thrown rings, burning floors, the piston)
+    this.forgew = new ForgeWeapons(this); // (the Forge Reaches': the brace, the hook's pull, signal rounds, flare walls, the storm)
     this.ragdolls = new Ragdolls(this); // (the dead go limp: ragdoll.js)
     this.gore = new Gore(this); // (blood, oil, the neck: gore.js)
     this.trainPads = new TrainPads(this); // (the training ring's summoning pads: trainpads.js)
@@ -2436,7 +2438,7 @@ class Game {
         this.separate();
         this.updateProjectiles(dt);
         this.updateSigils(dt);
-        this.deepw.update(dt);
+        this.deepw.update(dt); this.forgew.update(dt);
         this.updateBeams(dt);
         this.updateVeils(dt);
         this.updateHearts(dt);

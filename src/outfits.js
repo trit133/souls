@@ -39,17 +39,17 @@ export const SLOTS = {
   knight: [
     { id: 'helmet', name: 'Helmet' }, { id: 'pauldronL', name: 'L Shoulder' }, { id: 'pauldronR', name: 'R Shoulder' },
     { id: 'chest', name: 'Chest' }, { id: 'legs', name: 'Legs' }, { id: 'sword', name: 'Sword', weapon: 'sword' }, { id: 'shield', name: 'Shield', weapon: 'sword' },
-    { id: 'greatsword', name: 'Greatsword', weapon: 'greatsword' }, { id: 'pitbreaker', name: 'Pit-Breaker', weapon: 'pitbreaker' },
+    { id: 'greatsword', name: 'Greatsword', weapon: 'greatsword' }, { id: 'pitbreaker', name: 'Pit-Breaker', weapon: 'pitbreaker' }, { id: 'siegelance', name: 'Siege-Lance', weapon: 'siegelance' },
   ],
   rogue: [
     { id: 'mask', name: 'Mask' }, { id: 'cloak', name: 'Cloak' }, { id: 'shirt', name: 'Shirt' },
     { id: 'bandL', name: 'L Arm Band' }, { id: 'bandR', name: 'R Arm Band' }, { id: 'knives', name: 'Knives', weapon: 'daggers' },
-    { id: 'wristblade', name: 'Wrist Blade', weapon: 'wristblade' }, { id: 'chakrams', name: 'Chakrams', weapon: 'chakrams' },
+    { id: 'wristblade', name: 'Wrist Blade', weapon: 'wristblade' }, { id: 'chakrams', name: 'Chakrams', weapon: 'chakrams' }, { id: 'siegehooks', name: 'Siege-Hooks', weapon: 'siegehooks' },
   ],
   mage: [
     { id: 'shoulder', name: 'Shoulder' }, { id: 'shirt', name: 'Shirt' }, { id: 'pants', name: 'Pants' },
     { id: 'wand', name: 'Wand', weapon: 'spellknife' }, { id: 'sword', name: 'Sword', weapon: 'spellknife' },
-    { id: 'staff', name: 'Staff', weapon: 'psystaff' }, { id: 'censer', name: 'Censer', weapon: 'censer' },
+    { id: 'staff', name: 'Staff', weapon: 'psystaff' }, { id: 'censer', name: 'Censer', weapon: 'censer' }, { id: 'signalstaff', name: 'Signal-Staff', weapon: 'signalstaff' },
   ],
 };
 // the slots the wardrobe shows with a weapon in hand: the body, and that weapon's own (a weapon slot only with it)

@@ -37,6 +37,10 @@ export const FEEL = {
   pitbreaker: { heft: 0.9, fk: 205, fd: 13, lead: 0.42, grip: { z: -0.24, swing: true } },
   chakrams: { heft: 0.15, fk: 420, fd: 23, lead: 0.4 },
   censer: { heft: 0.5, fk: 300, fd: 17, lead: 0.4 },
+  // the Forge Reaches' (weapons.js)
+  siegelance: { heft: 0.5, fk: 280, fd: 17, lead: 0.4, grip: { z: -0.5, always: true } },
+  siegehooks: { heft: 0.15, fk: 420, fd: 23, lead: 0.4 },
+  signalstaff: { heft: 0.45, fk: 300, fd: 18, lead: 0.35, grip: { z: -0.45, always: true } },
   club: { heft: 0.9, fk: 200, fd: 13 },
   rusty: { heft: 0.45, fk: 300, fd: 18 },
   axe: { heft: 0.7, fk: 240, fd: 15 },

@@ -10,7 +10,7 @@ import { gaitPose, hasClips, CARRIAGE } from './clips.js';
 import { Trail } from './fx.js';
 import { knightArc } from './fx3d.js';
 import { EMOTES } from './pings.js';
-import { WEAPON_SETS, QUAKE, DASH, VEIL, SIGIL, PISTON, CHAKRAM, FLARE } from './weaponmoves.js';
+import { WEAPON_SETS, QUAKE, DASH, VEIL, SIGIL, PISTON, CHAKRAM, FLARE, BRACE, HOOKPULL, SIGNAL } from './weaponmoves.js';
 import { COMBOS } from './combos.js';
 import { bazaarPerks } from './traders.js';
 import { runeLoadout } from './runes.js';
@@ -443,7 +443,7 @@ export class Player extends Actor {
     this.evo = L.evo || null; // (one evolution, its weapon's own: 'aegisRam', 'redRiposte', 'twinPlasma', 'berserk' (Pyresunder; the id is older than the name), 'ghostVeil', 'stormSigil')
     this.evolved = !!this.evo;
     this.ripRate = 1;
-    this.dashCd = 0; this.veilT = 0; this.quakeCd = 0; this.pistonCd = 0; this.orbitCd = 0; this.flareCd = 0; this.pressure = 0; this.vented = false;
+    this.dashCd = 0; this.veilT = 0; this.quakeCd = 0; this.pistonCd = 0; this.orbitCd = 0; this.flareCd = 0; this.braceCd = 0; this.braceT = 0; this.hookCd = 0; this.wallCd = 0; this.pressure = 0; this.vented = false;
     if (this.evo === 'aegisRam') this.buildSpectralShield();
     this.fatigueT = 0;
     this.setState('move');
@@ -538,7 +538,8 @@ export class Player extends Actor {
     }
     this.parryCd = Math.max(0, (this.parryCd || 0) - dt);
     this.dashCd = Math.max(0, this.dashCd - dt); this.quakeCd = Math.max(0, this.quakeCd - dt); this.sigilCd = Math.max(0, (this.sigilCd || 0) - dt);
-    this.pistonCd = Math.max(0, this.pistonCd - dt); this.orbitCd = Math.max(0, this.orbitCd - dt); this.flareCd = Math.max(0, this.flareCd - dt); // (the Sunless Deep's weapons: deepweapons.js)
+    this.pistonCd = Math.max(0, this.pistonCd - dt); this.orbitCd = Math.max(0, this.orbitCd - dt); this.flareCd = Math.max(0, this.flareCd - dt);
+    this.braceCd = Math.max(0, this.braceCd - dt); this.braceT = Math.max(0, this.braceT - dt); this.hookCd = Math.max(0, this.hookCd - dt); this.wallCd = Math.max(0, this.wallCd - dt); // (the Forge Reaches' weapons: forgeweapons.js) // (the Sunless Deep's weapons: deepweapons.js)
     this.updateVeil(dt);
     this.chargeCd = Math.max(0, (this.chargeCd || 0) - dt);
     this.rhythmTick(dt);
@@ -973,6 +974,34 @@ export class Player extends Actor {
       if (ok) { this.flareCd = FLARE.cd; this.game.deepw?.lanternFlare(this, FLARE.at + 0.05); }
       return ok;
     }
+    // the Forge Reaches' weapons (forgeweapons.js): the Siege-Lance's Brace, the Siege-Hooks' Hook Pull, the
+    // Signal-Staff's Flare Wall
+    if (a === 'special' && this.c.special === 'brace') {
+      if (this.braceCd > 0) { this.buf = null; return false; }
+      if (!this.canSpend()) return false;
+      this.buf = null;
+      this.braceCd = BRACE.cd;
+      if (this.lock) this.yaw = this.yawTo(this.lock.pos);
+      this.doAttack('brace', dir, mag);
+      return true;
+    }
+    if (a === 'special' && this.c.special === 'hookpull') {
+      if (this.hookCd > 0) { this.buf = null; return false; }
+      if (!this.canSpend()) return false;
+      this.buf = null;
+      if (this.lock) this.yaw = this.yawTo(this.lock.pos); else if (mag > 0.2) this.yaw = Math.atan2(dir.x, dir.z);
+      this.spend(HOOKPULL.cost);
+      if (this.game.forgew?.hookPull(this)) this.hookCd = HOOKPULL.cd; else this.hookCd = 1;
+      return true;
+    }
+    if (a === 'special' && this.c.special === 'flarewall') {
+      this.buf = null;
+      if (this.wallCd > 0) return false;
+      if (this.lock) this.yaw = this.yawTo(this.lock.pos); else if (mag > 0.2) this.yaw = Math.atan2(dir.x, dir.z);
+      const ok = this.startCast(SIGNAL.wall.mana - (this.tree.fireCost || 0) * 0.4, 0.6, 0.3, () => this.game.forgew?.flareWall(this), dir, mag);
+      if (ok) this.wallCd = SIGNAL.wall.cd;
+      return ok;
+    }
     if (a === 'special' && this.c.special === 'dash') {
       if (this.dashCd > 0) { this.buf = null; return false; }
       if (!this.canSpend()) return false;
@@ -1363,6 +1392,9 @@ export class Player extends Actor {
     const toSrc = Math.atan2(src.x - this.pos.x, src.z - this.pos.z);
     const facing = Math.abs(angDiff(this.yaw, toSrc)) < 1.4;
     const A = info.attacker;
+    // the Siege-Lance's Brace: a blow from the front taken on the planted lance: half of it gets through, no more than
+    // a stagger, and whatever struck it is thrown back off the point (forgeweapons.js)
+    if (this.braceT > 0 && facing && !info.unblockable) { info = { ...info, dmg: info.dmg * BRACE.take, knock: info.knock === 'heavy' ? 'light' : info.knock }; if (A && !A.isPlayer) this.game.forgew?.braceHit(this, A); }
     if (this.state === 'parry' && A?.parryMark && A.parryMark.h === info.hit && (A.puppet || A.parryMark.atk === A.atk)) { A.parryMark = null; return 'parry'; }
     if (this.blocking && facing && !info.unblockable) {
       // raised just as a blow came (a swing, not a shot): a perfect block

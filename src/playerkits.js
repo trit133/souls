@@ -8,6 +8,7 @@ import { colorMat, colorHex, colorById } from './outfits.js';
 import { armorTex, shade } from './armortex.js';
 import { KNIGHT_ARMORY, ROGUE_ARMORY, MAGE_ARMORY } from './armory.js';
 import { deepKnight, deepRogue, deepMage, DEEP_WEAPONS } from './deeparmory.js';
+import { FORGE_WEAPONS } from './forgeweapons.js';
 
 const lighten = (hex, f) => { const c = new THREE.Color(hex); c.lerp(new THREE.Color(0xffffff), f); return c.getHex(); };
 const darken = (hex, f) => { const c = new THREE.Color(hex); c.multiplyScalar(1 - f); return c.getHex(); };
@@ -328,6 +329,14 @@ KITS.knight = {
       r.edges = [{ g, tip: r.tip }]; // (it cuts with the edge: models.js Rig.edgeLead)
       return;
     }
+    if (o.arm === 'siegelance') {
+      // the Siege-Lance in both hands, no shield (weapons.js; forgeweapons.js)
+      const slM = S('siegelance', 0x9aa0a8, 0x5a5e66, 0x5a4230, 0xff7a2a);
+      const g = new THREE.Group(); r.j.handR.add(g); r.wpnR = g;
+      const [len, baseZ] = FORGE_WEAPONS.siegelance(r, slM, g);
+      r.base.position.set(0, 0, baseZ); g.add(r.base); r.tip.position.set(0, 0, len); g.add(r.tip);
+      return;
+    }
     if (o.arm === 'pitbreaker') {
       // the Pit-Breaker in both hands, no shield (weapons.js; the skins: deeparmory.js)
       const pbM = S('pitbreaker', 0x4a4846, 0x6a6c72, 0x4a3626, 0xff6a1a);
@@ -569,6 +578,15 @@ KITS.rogue = {
       r.edges = [{ g, tip: t0 }];
       r.wpnR = w; r.base = b0; r.tip = t0;
       r.noReverse = true;
+    } else if (o.arm === 'siegehooks') {
+      // the Siege-Hooks: a climbing hook in each hand (weapons.js; forgeweapons.js)
+      const hk = S('siegehooks', 0x8a8e96, 0x4a4a52, 0x3a2616, 0xff7a3a);
+      const gR = new THREE.Group(), gL = new THREE.Group(); r.j.handR.add(gR); r.j.handL.add(gL);
+      const [tip, base] = FORGE_WEAPONS.siegehooks(r, hk, gR); FORGE_WEAPONS.siegehooks(r, hk, gL);
+      r.base.position.set(0, 0, base); gR.add(r.base); r.tip.position.set(0, 0, tip); gR.add(r.tip);
+      r.tipL = new THREE.Object3D(); r.tipL.position.z = tip; gL.add(r.tipL);
+      r.baseL = new THREE.Object3D(); r.baseL.position.z = base; gL.add(r.baseL);
+      r.wpnR = gR; r.wpnL = gL; r.noReverse = true;
     } else if (o.arm === 'chakrams') {
       // the Glass Chakrams: a ring in each hand (weapons.js; the skins: deeparmory.js)
       const ck = S('chakrams', 0xc8e0f0, 0x8a6a34, 0x2a1c14, 0x8ad8ff), make = DEEP_WEAPONS.rogue.chakrams[ck.piece] || DEEP_WEAPONS.rogue.chakrams.ring;
@@ -822,7 +840,13 @@ KITS.mage = {
     H.add(box(0.02, 0.05, 0.015, rune, -0.065, 0.14, 0.128));
     const hp = pivot(H, 0, 0.3, -0.15);
     strip(r, hp, 0, 0, 0, 0.08, [0.14, 0.14, 0.12], hair, { rx: 0.35, bend: 0.15, taper: 0.8, th: 0.07, lx: [-0.3, 1.2] });
-    if (o.arm === 'censer') {
+    if (o.arm === 'signalstaff') {
+      // the Signal-Staff: a flare-pistol on a staff, held in both hands like the Psy-Staff (weapons.js; forgeweapons.js)
+      const ssM = S('signalstaff', 0x4a4e56, 0x8a6a34, 0x4a3626, 0xff7a2a);
+      const g = new THREE.Group(); r.j.handR.add(g); r.wpnR = g;
+      const [tip, base] = FORGE_WEAPONS.signalstaff(r, ssM, g);
+      r.base.position.set(0, 0, base); g.add(r.base); r.tip.position.set(0, 0, tip); g.add(r.tip);
+    } else if (o.arm === 'censer') {
       // the Lantern Censer: a lantern on a chain in her right hand that swings for real (a pendulum on the chain's
       // pivot, pulled along the hand's line while she swings, so the swings carry it), the left hand empty (weapons.js)
       const cM = S('censer', 0x2e2e32, 0x8a6a34, 0x4a3626, 0xff8a3a);

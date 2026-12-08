@@ -51,7 +51,7 @@ export class UI {
     const sp = p.c?.special;
     const cd = sp === 'parry' ? ['Parry', p.parryCd] : sp === 'dash' ? ['Dash', p.dashCd] : sp === 'sigil' ? ['Sigil', p.sigilCd || 0]
       : sp === 'quake' ? [p.evo === 'berserk' ? 'Pyresunder' : 'Earthsunder', p.quakeCd] : sp === 'piston' ? [p.vented ? 'Overpressure' : 'Piston Slam', p.pistonCd]
-      : sp === 'orbit' ? ['Shard Orbit', p.orbitCd] : sp === 'flare' ? ['Flare', p.flareCd] : p.evo === 'aegisRam' ? ['Charge', p.chargeCd] : null;
+      : sp === 'orbit' ? ['Shard Orbit', p.orbitCd] : sp === 'flare' ? ['Flare', p.flareCd] : sp === 'brace' ? [p.braceT > 0 ? 'Braced' : 'Brace', p.braceCd] : sp === 'hookpull' ? ['Hook Pull', p.hookCd] : sp === 'flarewall' ? ['Flare Wall', p.wallCd] : p.evo === 'aegisRam' ? ['Charge', p.chargeCd] : null;
     const txt = cd ? (cd[1] < 0 ? `${cd[0]} ${Math.ceil(-cd[1])}s left` : cd[1] > 0 ? `${cd[0]} ${Math.ceil(cd[1])}s` : `${cd[0]} ready`) : '';
     if (txt !== this.abTxt) {
       this.abTxt = txt;
