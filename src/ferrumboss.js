@@ -7,8 +7,8 @@
 //   2 the Forge Roars (60-30%): he forges a hammer of pure furnace-light; the deck's channels open into lava (they
 //     burn, for good); Overhead Slam (a column before him, a clear wind-up lit by the storm) and Molten Spray (globs
 //     arcing out of the channels, leaving burning pools).
-//   3 the First Step (below 30%): the Anvil takes its first step in three hundred years: the deck lurches (a warning,
-//     then everyone thrown a few metres one way; a roll halves it) and the lava channels shift; lightning in waves of
+//   3 the First Step (below 30%): the Anvil takes its first step in three hundred years: the deck lurches (it leans,
+//     the view tilting, then everyone thrown a few metres one way; a roll halves it) and the lava channels shift; lightning in waves of
 //     three; he casts off his cables, faster.
 // No loot (the region's master): his runes, the region's buff and the trophy (main.js).
 import * as THREE from 'three';
@@ -171,6 +171,9 @@ const ferrumTick = (b, dt) => {
   if (!b.alive || b.state === 'dormant') return;
   // the First Step: below 30% (once he's roared), straight into it
   if (b.phase2 && !b.phase3 && b.hp <= b.maxHp * P3_AT && b.state !== 'attack') { b.phase3 = true; b.lastMove = 'step'; b.startAttack(b.moves.step); return; }
+  // the deck leans the way it's about to throw you (the view tilts), and rights itself after
+  const lean = b.lurch ? -Math.sign(b.lurch.dx || 1) * (b.lurch.t > 0 ? 0.13 * (1 - b.lurch.t / LURCH_WARN) : 0.13) : 0;
+  g.camTilt = (g.camTilt || 0) + (lean - (g.camTilt || 0)) * Math.min(1, dt * 4);
   if (!b.phase3 || b.lurchT == null) return;
   // the deck lurches: a warning (the deck groans, it leans), then everyone thrown one way; the channels shift
   b.lurchT -= dt;
@@ -189,11 +192,11 @@ const ferrumReset = (b) => {
   const g = b.game;
   for (const s of b._bolts || []) if (s.tele) s.tele.dead = true;
   b._bolts = []; b._spray = null; b.phase3 = false; b.lurch = null; b.lurchT = null;
-  if (g) closeChannels(b, g);
+  if (g) { closeChannels(b, g); g.camTilt = 0; }
   if (b.rig?.lightHammer) { b.rig.lightHammer.visible = false; b.rig.ironHammer.visible = true; }
   if (b.rig?.cables) b.rig.cables.visible = true;
 };
-const ferrumDie = (b) => { const g = b.game; for (const s of b._bolts || []) if (s.tele) s.tele.dead = true; b._bolts = []; b.lurch = null; closeChannels(b, g); };
+const ferrumDie = (b) => { const g = b.game; g.camTilt = 0; for (const s of b._bolts || []) if (s.tele) s.tele.dead = true; b._bolts = []; b.lurch = null; closeChannels(b, g); };
 
 const FERRUM = {
   id: 'ferrum',

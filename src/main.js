@@ -2665,6 +2665,7 @@ class Game {
     const sh = this.fx.shakeOffset(new THREE.Vector3());
     cam.position.copy(this.camPos).add(sh);
     cam.lookAt(this.camLook.x + sh.x * 0.5, this.camLook.y, this.camLook.z - 0.6);
+    if (this.camTilt) cam.rotateZ(this.camTilt); // (the world leaning: Saint Ferrum's deck as the Anvil steps, ferrumboss.js)
 
     // lock-on marker
     const L = p.lock;

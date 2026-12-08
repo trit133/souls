@@ -37,5 +37,14 @@ for (const pose of ['iron', 'light']) await shot('ferrum-' + pose, (pose) => {
   c.position.set(B.pos.x + 1.9 * s, Y + 1.6 * s, B.pos.z + 3.0 * s); c.lookAt(B.pos.x, Y + 0.95 * s, B.pos.z);
   g.pixel.render(g.scene, c);
 }, pose);
+// mid-lurch in the First Step: the view leaning the way the deck throws you
+await shot('lurch', () => {
+  const g = game, enc = g.encounters.find((e) => e.kind === 'boss'), B = enc.boss, p = g.player, A = enc.arena;
+  for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.display = 'none';
+  p.pos.set(A.x - 4, 0, A.z + 8); p.gy = g.world.floorAt(p.pos.x, p.pos.z); p.yaw = Math.PI; p.setState('move'); g.camLock = false;
+  B.phase2 = B.phase3 = true; B.lurch = { t: 0.2, dx: 1, dz: 0, push: 0 }; B.lurchT = 99;
+  for (let i = 0; i < 40; i++) { B.cfg.tick(B, 1 / 60); g.step(1 / 60, 1 / 60); }
+  g.pixel.render(g.scene, g.camera);
+});
 await b.close();
 console.log(errs.length ? 'ERRORS\n' + [...new Set(errs)].join('\n') : 'OK no errors');
