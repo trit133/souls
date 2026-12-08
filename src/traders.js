@@ -97,11 +97,50 @@ TRADERS.push(
   },
 );
 
-// the six still to come, two a region (its first mini boss, then its master): their looks and stalls are in the
+// the Forge Reaches' two (region 3): Sergeant Krell after Lord-Marshal Oskarr, Fat Tobias after Saint Ferrum. They
+// deal only in the Reaches' own materials (and Tobias in its gems)
+TRADERS.push(
+  {
+    id: 'krell', name: 'Sergeant Krell', title: 'Veteran gun-runner',
+    blurb: 'A quartermaster-sergeant who has run supplies between the siege trenches for three hundred years. Sells the Reaches\' common stuff dear and takes a cut of everything you bring back.',
+    unlocked: (d) => !!d?.gems?.gem_oskarr || !!d?.traderKeys?.krell, lockText: 'Beat Lord-Marshal Oskarr',
+    region: 'r3', rarities: ['common', 'uncommon'], markup: 3,
+    stock: { common: [6, 8, 10, 13, 16], uncommon: [3, 4, 5, 7, 9] },
+    perk: { gold: 0.15, name: 'Krell\'s Cut', desc: '+15% gold from raids' },
+    quests: [
+      { kind: 'supply', items: { trench_scrap: 10 }, xp: 50, gold: 1800, em: 1, title: 'Supply Run', say: 'Ten lumps of trench scrap. The line\'s short of everything, sir, and scrap is everything.' },
+      { kind: 'supply', items: { bale_wire: 5 }, xp: 50, gold: 1500, em: 1, title: 'Wire Work', say: 'Five coils of bale wire. The gaps in the wire won\'t mend themselves, and the gaps are where they come through.' },
+      { kind: 'supply', items: { frozen_coal: 8 }, xp: 60, gold: 1600, em: 1, title: 'Cold Coals', say: 'Eight lumps of frozen coal. The braziers are going out one by one, and so are the men by them.' },
+      { kind: 'hunt', type: 'conscript', n: 15, xp: 60, gold: 2000, em: 2, title: 'First Blood', say: 'Fifteen Frostbitten Conscripts. Some of them were mine once. Put them down gently, if you can.' },
+      { kind: 'hunt', type: 'crawler', n: 8, xp: 70, gold: 2200, em: 2, title: 'Wire Harvest', say: 'Eight Wire-Crawlers. They take the wire as they go. I want it back, and them gone.' },
+      { kind: 'hunt', type: 'sapper', n: 5, xp: 70, gold: 2500, em: 2, title: 'Demolition Detail', say: 'Five Sapper Brutes. Every one of them\'s carrying enough to bring a trench down. Mind the stomp.' },
+      { kind: 'supply', items: { hull_plate: 6 }, xp: 80, gold: 2400, em: 2, title: 'Salvage Op', say: 'Six squares of hull plate off the Anvil. Don\'t ask what for. Bunkers, mostly.' },
+      { kind: 'recover', relic: 'krell_flask', area: 'r3a1', xp: 120, gold: 3000, em: 3, title: 'The Dented Flask', say: 'My flask. Dropped it on the Vigil Line the night the guns went quiet. Three hundred years of snow in it. Bring it back and my cut\'s yours too.' },
+    ],
+  },
+  {
+    id: 'tobias', name: 'Fat Tobias', title: 'Street cook',
+    blurb: 'Followed the siege as its cook for three hundred years and never stopped. Cooks for whoever comes now, and deals in the rarest things of the Reaches, and in the gems of those who held it.',
+    unlocked: (d) => (d?.raids?.r3f || 0) > 0 || !!d?.traderKeys?.tobias, lockText: 'Beat Saint Ferrum',
+    region: 'r3', rarities: ['rare', 'epic', 'legendary'], markup: 2.5, gems: true,
+    stock: { rare: [2, 3, 3, 4, 5], epic: [1, 1, 2, 2, 3], legendary: [0, 0, 1, 1, 1] },
+    perk: { st: 10, mana: 10, name: 'Tobias\'s Hot Meal', desc: '+10 stamina and +10 mana for every character' },
+    quests: [
+      { kind: 'supply', items: { saint_iron: 4 }, xp: 50, gold: 3000, em: 1, title: 'Good Iron', say: 'Four ingots of saint iron, for a pot that won\'t crack. The last three did. Loudly.' },
+      { kind: 'supply', items: { forge_glass: 4 }, xp: 50, gold: 3200, em: 1, title: 'Glass Jars', say: 'Four pieces of forge glass. I preserve things in it. Some of them were alive.' },
+      { kind: 'supply', items: { anvil_heartshard: 2 }, xp: 60, gold: 3500, em: 2, title: 'A Rare Spice', say: 'Two Anvil heart-shards. I grind them into the stew. Don\'t ask. Eat.' },
+      { kind: 'supply', items: { ferrum_ingot: 1 }, xp: 120, gold: 4500, em: 3, title: 'The Last Supper', say: 'Ferrum\'s last ingot. I\'ll beat it into a serving platter, and the stew will never go cold again.' },
+      { kind: 'hunt', type: 'mortar', n: 12, xp: 60, gold: 3500, em: 2, title: 'Mortar Practice', say: 'Twelve Mortar Crews. They keep landing shells in my pot.' },
+      { kind: 'hunt', type: 'gargoyle', n: 10, xp: 70, gold: 4000, em: 2, title: 'Gargoyle Hunt', say: 'Ten Gargoyle Servitors. They steal off the spit. From above. Every time.' },
+      { kind: 'hunt', type: 'pressguard', n: 6, xp: 80, gold: 4500, em: 3, title: 'Press Gang', say: 'Six Press-Guards. One of them flattened my cart. I want them flat.' },
+      { kind: 'recover', relic: 'tobias_slate', area: 'r3a3', xp: 90, gold: 5000, em: 3, title: 'The Recipe Slate', say: 'My recipe slate, burned into stone. It\'s down in the Foundry Nave, under the apse, in the Choir\'s vault. Some of those recipes still work. Bring it and you\'ll eat well every day you go out.' },
+    ],
+  },
+);
+
+// the four still to come, two a region (its first mini boss, then its master): their looks and stalls are in the
 // Bazaar already (bazaar.js), greyed out; what they trade, their quests and their buffs come with their regions
 const FUTURE = [
-  ['krell', 'Sergeant Krell', 'Veteran gun-runner', 'Beat the first warden of The Forge Reaches'],
-  ['tobias', 'Fat Tobias', 'Street cook', 'Beat the master of The Forge Reaches'],
   ['pip', 'Pip the Rat-King', 'Scavenger child', 'Beat the first warden of The Drowned Choir'],
   ['kessa', 'Kessa', 'Smuggler', 'Beat the master of The Drowned Choir'],
   ['ostrava', 'Lady Ostrava', 'Fallen noble', 'Beat the first warden of The Seat of Augury'],
@@ -205,9 +244,9 @@ export function relicsWanted(d, area) {
 
 // the level-5 buffs, for every character (player.js)
 export function bazaarPerks(d) {
-  const out = { hp: 0, flasks: 0, names: [] };
+  const out = { hp: 0, flasks: 0, gold: 0, st: 0, mana: 0, names: [] };
   if (!d?.bazaar) return out;
-  for (const T of TRADERS) if (d.bazaar[T.id] && levelOf(d.bazaar[T.id].xp) >= MAX_LEVEL) { out.hp += T.perk.hp || 0; out.flasks += T.perk.flasks || 0; out.names.push(T.perk.name); }
+  for (const T of TRADERS) if (d.bazaar[T.id] && levelOf(d.bazaar[T.id].xp) >= MAX_LEVEL) { out.hp += T.perk.hp || 0; out.flasks += T.perk.flasks || 0; out.gold += T.perk.gold || 0; out.st += T.perk.st || 0; out.mana += T.perk.mana || 0; out.names.push(T.perk.name); }
   return out;
 }
 

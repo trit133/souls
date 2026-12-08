@@ -432,10 +432,10 @@ export class Player extends Actor {
     const RL = (this.runeL = runeLoadout(game.accounts.user ? game.accounts.data : null, kind)); // (the runes in this tree's sockets: runes.js)
     this.maxHp = this.hp = Math.round((c.hp + (T.hp || 0) + BZ.hp + RL.util.hp) * (1 + pct('hpPct')) * (T.stalwart ? 1.3 : 1) * (T.glassFang ? 0.75 : 1)); // Stalwart Vow +30%, Glass Fang −25%
     if (T.stalwart) this.dmgMul *= 0.85; // ... and 15% less damage
-    this.maxSt = this.st = Math.round((c.st + (T.st || 0) + RL.util.st) * (1 + pct('stPct')));
+    this.maxSt = this.st = Math.round((c.st + (T.st || 0) + RL.util.st + BZ.st) * (1 + pct('stPct')));
     this.flasks = this.maxFlasks = c.flasks + (T.flask || 0) + BZ.flasks;
     this.potionMul = 1 + pct('potion');
-    this.maxMana = this.mana = c.caster ? 100 + (T.mana || 0) : 0;
+    this.maxMana = this.mana = c.caster ? 100 + (T.mana || 0) + BZ.mana : 0;
     // what this character took from each region master it has beaten (regionbuffs.js): health, damage, mana / stamina
     const RB = buffMul(game.accounts.user ? game.accounts.data : null, kind);
     this.maxHp = this.hp = Math.round(this.maxHp * RB.hp); this.dmgMul *= RB.dmg;

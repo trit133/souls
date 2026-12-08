@@ -54,7 +54,7 @@ import { attachCardFx } from './cardfx.js';
 import { Home } from './home.js';
 import { Hermitage } from './hermitage.js';
 import { Bazaar } from './bazaar.js';
-import { noteKill, restockAll, relicsWanted } from './traders.js';
+import { noteKill, restockAll, relicsWanted, bazaarPerks } from './traders.js';
 import { Ragdolls } from './ragdoll.js';
 import { Gore, BLADES } from './gore.js';
 import { TrainPads } from './trainpads.js';
@@ -297,7 +297,7 @@ class Game {
       const mt = Math.min(3, layout.mt ?? masterKills(this.accounts.data, area.region));
       this.run = { raid: area.id, night: !!layout.night, minis: [area.boss], mt, final: area.kind === 'final' };
       this.act = 0;
-      GOLD_RATE.k = REGION_GOLD[area.region] || 1; GOLD_RATE.kill = KILL_AREA[area.id] || 0; GOLD_RATE.m = MASTER_TIER.gold[mt]; // (a deeper region pays more, and more again once its master falls: progress.js)
+      GOLD_RATE.k = REGION_GOLD[area.region] || 1; GOLD_RATE.kill = KILL_AREA[area.id] || 0; GOLD_RATE.m = MASTER_TIER.gold[mt] * (1 + bazaarPerks(this.accounts.user ? this.accounts.data : null).gold); // (a deeper region pays more, and more again once its master falls: progress.js; Krell's cut: traders.js)
       // a region's last area: the approach and its master's arena, everything as hard as the last act of the old run
       if (area.kind === 'final') { this.act = 3; return this.buildLevel(area.chain || ['bastion', 'throne'], seed, players); }
       return this.buildLevel({ dungeon: new City(seed, area, players) }, seed, players);
@@ -927,7 +927,7 @@ class Game {
       for (const g of ['gem_oskarr', 'gem_abbess', 'gem_armourer']) if (!A.data.gems[g]) { A.data.gems[g] = 1; added = true; }
       A.data.traderKeys ||= {};
       if (!A.data.traderKeys.vesk) { A.data.traderKeys.vesk = 1; added = true; }
-      for (const k of ['kettle', 'sorrow']) if (!A.data.traderKeys[k]) { A.data.traderKeys[k] = 1; added = true; }
+      for (const k of ['kettle', 'sorrow', 'krell', 'tobias']) if (!A.data.traderKeys[k]) { A.data.traderKeys[k] = 1; added = true; }
       if (!A.data.exchange) { A.data.exchange = 1; added = true; } // (the Bazaar's Exchange, open)
       // and every piece of the Sunless Deep's armour (asked for 2026-11-26)
       A.data.cosmetics ??= { pieces: [], colors: [] };
