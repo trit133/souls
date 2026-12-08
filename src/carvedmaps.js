@@ -8,6 +8,7 @@
 //                   trees and reeds; every house a roofless ruin.
 // Their squares, buildings, chests, shrines and basements are the area's own (ward.js, cut.js, procmaps.js).
 import * as THREE from 'three';
+import { NUM } from './scale.js';
 import { City, GRID } from './city.js';
 import { WARD } from './ward.js';
 import { CUT } from './cut.js';
@@ -906,7 +907,8 @@ export class CarvedWorm extends Carved(Wormways, 'worm', WORMWAYS, 0x3077a) {
 // ======================= THE FOUNDRY NAVE =======================
 // inside the colossus: a cathedral-forge laid each raid as the long aisle and its chapels, the ring round the great
 // furnace, or the transepts forking to the apse. Black iron vaults on every side, molten channels running beside the
-// walkways (a glowing trough: you can't step in), stamping presses, moulds, conveyors and furnaces in the clearings;
+// walkways (a glowing trough: you can't step in), stamping presses that crush on a timer, conveyors that carry you,
+// moulds and furnaces in the clearings;
 // the darkest area, lit orange by the pour
 export const NAVE = { ...WORMWAYS, seed: 0x7a4e5, arena: { name: 'The Apse' }, under: { vault: 'The Reliquary Vault', boss: 'The Undercroft Forge', cache: 'The Choir\'s Hoard' } };
 export class CarvedNave extends CarvedWorm {
@@ -974,12 +976,29 @@ export class CarvedNave extends CarvedWorm {
     } else if (p.kind === 'junction') { this.press(w, cx, cz); }
     else if (p.kind === 'deep') { this.furnace(w, cx, cz, 1); }
   }
-  // a stamping press: two iron columns, the crosshead raised on them, the die-block below, steam
+  // a stamping press: two iron columns, the crosshead on them, and the ram that comes down on its die-plate on a
+  // timer: it hangs raised, hisses (and its die glows) a second before, then slams; whoever's under it is crushed
   press(w, x, z) {
     const Nm = this.Fm; this.at(w, x, z);
-    for (const s2 of [-1, 1]) w.box(0.6, 5, 0.6, Nm.ironDk, x + s2 * 1.6, 2.5, z);
-    w.box(4, 0.7, 1.2, Nm.iron, x, 5.1, z); w.box(2.2, 1.4, 1.4, Nm.iron, x, 3.6, z); w.box(2.4, 0.6, 1.6, Nm.rust, x, 0.3, z);
-    w.solids.push({ x0: x - 2, x1: x + 2, z0: z - 0.8, z1: z + 0.8 });
+    for (const s2 of [-1, 1]) { w.box(0.6, 5, 0.6, Nm.ironDk, x + s2 * 1.6, 2.5, z); w.solids.push({ x0: x + s2 * 1.6 - 0.35, x1: x + s2 * 1.6 + 0.35, z0: z - 0.35, z1: z + 0.35 }); }
+    w.box(4, 0.7, 1.2, Nm.iron, x, 5.1, z); w.box(2.4, 0.08, 1.6, Nm.rust, x, 0.04, z);
+    const ram = new THREE.Group(); ram.position.set(x, 3.6, z); ram.userData.noMerge = true; w.add(ram);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 1.4), Nm.iron); ram.add(block);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.5), Nm.ironDk); shaft.position.y = 1.1; ram.add(shaft);
+    const die = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.03, 1.5), new THREE.MeshBasicMaterial({ color: 0xff6a20, transparent: true, opacity: 0, depthWrite: false })); die.position.set(x, 0.1, z); die.userData.noMerge = true; w.add(die);
+    const CYCLE = 5.5, WARN = 1.1, phase = vh(x, z, 33) * CYCLE;
+    let base = null, struck = false;
+    w.ambient.push({ x, z, update: (dt, t, fx) => {
+      if (base == null) { base = ram.position.y; die.position.y = base - 3.5 + 0.1; }
+      const c = (t + phase) % CYCLE, slam = CYCLE - 1.4, g = w.game;
+      let drop = 0;
+      if (c < slam - WARN) { drop = 0; struck = false; die.material.opacity = 0; }
+      else if (c < slam) { drop = -0.15 * ((c - (slam - WARN)) / WARN); die.material.opacity = 0.35 + 0.3 * Math.sin(t * 20); if (!struck && c > slam - WARN && c - dt <= slam - WARN && g?.player && Math.hypot(g.player.pos.x - x, g.player.pos.z - z) < 14) g.audio.play('fog', 0.35); }
+      else if (c < slam + 0.12) { drop = 3.0 * ((c - slam) / 0.12); }
+      else if (c < slam + 0.5) { drop = 3.0; die.material.opacity = 0; if (!struck) { struck = true; fx.dust({ x, z }, 10, 1.2); g?.audio.play('slam', 0.5); if (g) for (const p of g.allPlayers()) if (p.alive && Math.abs(p.pos.x - x) < 1.25 && Math.abs(p.pos.z - z) < 0.85) g.projectileHit(p, { dmg: 40 * NUM, knock: 'heavy', src: [x, z - 2] }); } }
+      else drop = 3.0 * (1 - (c - slam - 0.5) / 0.9);
+      ram.position.y = base - Math.max(0, Math.min(3.0, drop));
+    } });
   }
   // a furnace: a squat iron drum with a glowing mouth and a stack going up into the dark
   furnace(w, x, z, s2 = 1) {
@@ -996,11 +1015,22 @@ export class CarvedNave extends CarvedWorm {
     this.at(w, x, z);
     if (kind === 'press') this.press(w, x, z);
     else if (kind === 'furnace') this.furnace(w, x, z, 1.2);
-    else if (kind === 'conveyor') { // a belt on rollers carrying plates, its frame on legs
-      const a = R() * Math.PI, L = 9, ca = Math.cos(a), sa = Math.sin(a);
-      w.box(L, 0.2, 1.4, Nm.soot, x, 0.9, z, -a); w.box(L, 0.3, 0.12, Nm.iron, x + sa * 0.75, 0.95, z + ca * 0.75, -a); w.box(L, 0.3, 0.12, Nm.iron, x - sa * 0.75, 0.95, z - ca * 0.75, -a);
-      for (let k = -4; k <= 4; k += 2) { const px = x + ca * k, pz = z - sa * k; w.box(0.15, 0.8, 1.5, Nm.ironDk, px, 0.4, pz, -a); if (k < 4) w.box(1.1, 0.12, 0.9, Nm.iron, px + ca, 1.08, pz - sa, -a); }
-      w.solids.push({ x0: x - Math.abs(ca) * L / 2 - 0.8, x1: x + Math.abs(ca) * L / 2 + 0.8, z0: z - Math.abs(sa) * L / 2 - 0.8, z1: z + Math.abs(sa) * L / 2 + 0.8 });
+    else if (kind === 'conveyor') { // a belt in the floor carrying plates (and you) one way; its rails either side
+      const a = R() * Math.PI, L = 10, ca = Math.cos(a), sa = Math.sin(a), dir = R() < 0.5 ? 1 : -1;
+      w.box(L, 0.06, 1.6, Nm.soot, x, 0.03, z, -a);
+      for (const s2 of [-1, 1]) w.box(L, 0.22, 0.14, Nm.iron, x + sa * 0.88 * s2, 0.11, z + ca * 0.88 * s2, -a);
+      for (const e of [-1, 1]) { w.box(0.5, 0.5, 1.9, Nm.ironDk, x + ca * (L / 2 + 0.3) * e, 0.25, z - sa * (L / 2 + 0.3) * e, -a); }
+      // the plates riding it (moved by the belt: below)
+      const plates = []; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 1.1), Nm.iron); m.rotation.y = -a; m.userData.noMerge = true; w.add(m); plates.push({ m, u: k / 4 }); }
+      let y0 = null;
+      w.ambient.push({ x, z, update: (dt) => {
+        if (y0 == null) y0 = (w.floorAt?.(x, z) || 0) + 0.1;
+        for (const P of plates) { P.u = (P.u + dt * 0.2 * dir + 1) % 1; const along = (P.u - 0.5) * L; P.m.position.set(x + ca * along, y0, z - sa * along); }
+        // whoever stands on it is carried along (walk against it and you go slowly); each screen moves its own
+        const p = w.game?.player; if (!p?.alive) return;
+        const dx = p.pos.x - x, dz = p.pos.z - z, u = dx * ca - dz * sa, v = dx * sa + dz * ca;
+        if (Math.abs(u) < L / 2 && Math.abs(v) < 0.8 && (p.pos.y || 0) < y0 + 0.6) p.move?.(ca * 2.2 * dir * dt, -sa * 2.2 * dir * dt);
+      } });
     } else { // moulds: a ring of iron moulds round a pouring ladle on its chains
       for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28, px = x + Math.cos(a) * 3, pz = z + Math.sin(a) * 3; this.at(w, px, pz); w.box(1.3, 0.6, 1.3, Nm.iron, px, 0.3, pz); w.box(1, 0.06, 1, k % 2 ? Nm.molten : Nm.soot, px, 0.62, pz); w.ob(px, pz, 0.7); }
       this.at(w, x, z); w.cyl(0.8, 0.6, 1, Nm.ironDk, x, 3.2, z, 8); w.box(0.9, 0.08, 0.9, Nm.molten, x, 3.72, z);
