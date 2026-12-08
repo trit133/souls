@@ -12,6 +12,7 @@ import './gantryfoes.js'; // (the Gantries')
 import './navefoes.js'; // (the Foundry Nave's)
 import './vigilboss.js'; // (the Forge Reaches' bosses)
 import './gantryboss.js'; // (the Gantries' bosses)
+import './naveboss.js'; // (the Foundry Nave's)
 import './deepbosses.js'; // (its bosses join boss.js BOSSES)
 
 // enemy looks per area (merged over each type's model in enemies.js): every area dresses its own
@@ -101,9 +102,8 @@ Object.assign(AREAS, {
     mix: { hullwright: 4, penitent: 1.5, gargoyle: 1.2, cranearm: 0.6 }, look: {}, heavy: 'cranearm', melee: ['hullwright', 'gargoyle'],
     loot: { drum: { common: 45, uncommon: 40, rare: 15 }, chest: { uncommon: 35, rare: 45, epic: 20 }, hoard: { epic: 70, legendary: 30 } },
   },
-  // (its boss is a placeholder until the Armourer exists)
   r3a3: {
-    id: 'r3a3', region: 'r3', name: 'The Foundry Nave', kind: 'city', map: 'nave', boss: 'abbess', open: false, needs: ['gem_abbess'],
+    id: 'r3a3', region: 'r3', name: 'The Foundry Nave', kind: 'city', map: 'nave', boss: 'armourer', open: false, needs: ['gem_abbess'],
     blurb: 'Inside the Anvil\'s hull, a cathedral-forge: black iron vaults, molten channels, presses and the Forge-Choir\'s song.',
     mix: { choir: 4, cast: 1.5, cantor: 1.2, pressguard: 0.6 }, look: {}, heavy: 'pressguard', melee: ['choir', 'cantor'],
     loot: { drum: { common: 40, uncommon: 42, rare: 18 }, chest: { uncommon: 30, rare: 47, epic: 23 }, hoard: { epic: 65, legendary: 35 } },

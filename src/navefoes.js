@@ -52,7 +52,7 @@ const STOMP = {
 
 // a burning pool of molten iron left on the floor: glows, hurts whoever stands in it (every 0.5 s), cools and goes
 const POOL_LIFE = 4.5, POOL_R = 1.5;
-function moltenPool(e, g, x, z) {
+export function moltenPool(e, g, x, z) {
   const w = g.world, y = w.floorAt(x, z) + 0.05;
   const mat = new THREE.MeshBasicMaterial({ color: 0xff6a18, transparent: true, opacity: 0.85, depthWrite: false });
   const m = new THREE.Mesh(new THREE.CircleGeometry(POOL_R, 14), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); g.scene.add(m);

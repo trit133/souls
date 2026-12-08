@@ -62,7 +62,9 @@ export const ARENAS = { hask: { theme: 'pit', name: 'The Penitent Pit', ground: 
   // the Vigil Line's (dressed by vigilboss.js)
   oskarr: { theme: 'pit', name: 'The Command Dugout', ground: 'arena' },
   // the Gantries' (dressed by gantryboss.js)
-  abbess: { theme: 'pit', name: 'The Lift-Shaft Head', ground: 'arena' } };
+  abbess: { theme: 'pit', name: 'The Lift-Shaft Head', ground: 'arena' },
+  // the Foundry Nave's (dressed by naveboss.js)
+  armourer: { theme: 'forge', name: 'The Apse', ground: 'ash' } };
 
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
