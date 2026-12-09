@@ -127,6 +127,10 @@ const FORGE = {
     pants: [{ id: 'choir', name: 'Choir Skirts', desc: "Leather smith's skirts over iron-shod boots, steam at the hem." }, { id: 'storm', name: 'Copper-Wound Leggings', desc: 'Wrapped legs, copper bands at knee and ankle.' }],
   },
 };
+// (and their weapons' skins: one each for now, the one it comes with)
+FORGE.knight.siegelance = [{ id: 'bayonet', name: 'Siege-Lance', desc: 'An iron-shod haft and a bayonet blade, its edge glowing.' }];
+FORGE.rogue.siegehooks = [{ id: 'climbing', name: 'Siege-Hooks', desc: 'Two climbing hooks with iron-bound grips.' }];
+FORGE.mage.signalstaff = [{ id: 'flare', name: 'Signal-Staff', desc: 'A flare-pistol bolted to a staff, its muzzle glowing.' }];
 for (const [kind, slots] of Object.entries(FORGE)) for (const [slot, list] of Object.entries(slots)) (DEEP[kind][slot] ||= []).push(...list); // (sold and given out with the Deep's: joeandre has them all)
 for (const [kind, slots] of Object.entries(DEEP)) for (const [slot, list] of Object.entries(slots)) {
   const into = slot === 'pauldron' ? ['pauldronL', 'pauldronR'] : slot === 'band' ? ['bandL', 'bandR'] : [slot];
