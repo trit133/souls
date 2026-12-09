@@ -6,7 +6,7 @@ import { mkdirSync } from 'fs';
 mkdirSync('/tmp/look', { recursive: true });
 
 const b = await chromium.launch({
-  executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome'
+  executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome'
 });
 const page = await (await b.newContext({ viewport: { width: 1250, height: 850 } })).newPage();
 await page.goto('http://localhost:5180/');

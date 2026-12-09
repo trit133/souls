@@ -16,7 +16,7 @@ const SPOTS = {
     shots: [['lake', -12, 34], ['quarter', 6, 40], ['gardens', 0, 10], ['streets', -28, 18], ['terrace', 0, -12], ['hallm', -24, -12], ['upper', 0, -28], ['lens', 0, -36], ['altar', 30, -30]],
     walk: [[0, 40], [0, 24], [0, 20], [0, 10], [16, 2], [16, -2], [0, -10], [0, -22], [0, -27], [0, -30], [30, -30]] },
 }[area] || { heights: {}, shots: [['start', 0, 40]], walk: [[0, 40]] };
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
 await page.goto(process.argv[3] || 'http://localhost:5180/'); await page.waitForFunction(() => window.game?.audio && window.game?.world, null, { timeout: 30000 }); await page.waitForTimeout(500);

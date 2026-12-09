@@ -5,7 +5,7 @@ import { chromium, devices } from 'playwright';
 import { writeFileSync, mkdirSync } from 'fs';
 const tag = process.argv[2] || 'mob', which = process.argv[3] || 'both', url = process.argv[4] || 'http://localhost:5180/';
 mkdirSync('/tmp/look', { recursive: true });
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const phone = devices['iPhone 13 landscape'];
 const modes = which === 'both' ? ['desktop', 'phone'] : [which];
 for (const mode of modes) {

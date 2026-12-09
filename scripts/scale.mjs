@@ -3,7 +3,7 @@
 // (hits to kill, status procs, stamina, mana, stagger) the same. node scripts/scale.mjs <new url> <old url>
 import { chromium } from 'playwright';
 const NEW = process.argv[2] || 'http://localhost:5180/?chain', OLD = process.argv[3] || 'http://localhost:4174/?chain';
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errs = [];
 const measure = async (url) => {
   const page = await (await b.newContext({ viewport: { width: 640, height: 400 } })).newPage();

@@ -1,7 +1,7 @@
 // A fall never kills (player.js landFrom): it can take you down to 5% of your health and no further; at 5% or below it
 // only knocks you flat. node scripts/falls.mjs [url]
 import { chromium } from 'playwright';
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext()).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(process.argv[2] || 'http://localhost:5180/?training'); await page.waitForTimeout(800);

@@ -2,7 +2,7 @@
 // an outer node always costs more than the next centre node; owning more outer nodes raises them; a refund gives
 // back exactly what was paid. node scripts/treeprice.mjs
 import { chromium } from 'playwright';
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext()).newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('http://localhost:5180/'); await page.waitForTimeout(800);
 const out = await page.evaluate(async () => {

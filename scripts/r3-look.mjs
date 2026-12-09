@@ -8,7 +8,7 @@ const TEXSETS = ['trench', 'hull', 'nave'];
 const SKIES = ['r3a1', 'r3a2', 'r3a3', 'r3f'];
 
 const b = await chromium.launch({
-  executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome',
+  executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();

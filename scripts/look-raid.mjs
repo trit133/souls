@@ -13,7 +13,7 @@ const SPOTS = {
     shots: [['yard', 0, 40], ['stair', 0, 34], ['switchback', 40, 34], ['crypt', -25, 24], ['garth', 0, 24], ['well', 24, 27], ['scriptorium', -36, 27], ['choir', 0, 4], ['nave', 0, -2], ['foot', -12, -24], ['foundry', 26, -24], ['rampart', -10, -45], ['belltower', -44, -42]],
     walk: [[0, 40], [0, 34], [0, 25], [-19, 8], [-19, 0], [-27, -20], [-27, -28], [-23, -38], [-23, -46], [-38, -46], [-44, -44]] },
 }[area];
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
 await page.goto(process.argv[3] || 'http://localhost:5180/'); await page.waitForFunction(() => window.game?.audio && window.game?.world, null, { timeout: 30000 }); await page.waitForTimeout(500);

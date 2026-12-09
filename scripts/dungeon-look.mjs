@@ -2,7 +2,7 @@
 // the sealed door, the full map. Files in /tmp/dl-*.png. node scripts/dungeon-look.mjs [seed]
 import { chromium } from 'playwright';
 const seed = +(process.argv[2] || 4242);
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('http://localhost:5180/?dungeon'); await page.waitForTimeout(800);

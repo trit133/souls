@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 mkdirSync('/tmp/look', { recursive: true });
 const areas = (process.argv[2] || 'r1a3,r2a1,r2a2,r2a3').split(','), seed = +(process.argv[3] || 23164), url = process.argv[4] || 'http://localhost:5180/';
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(url); await page.waitForTimeout(900);
 for (const area of areas) {

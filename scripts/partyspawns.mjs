@@ -2,7 +2,7 @@
 // those placed, those waiting for the shrines' events. node scripts/partyspawns.mjs [areas] [url]
 import { chromium } from 'playwright';
 const areas = (process.argv[2] || 'r1a1,r1a2,r2a1').split(','), url = process.argv[3] || 'http://localhost:5180/';
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext()).newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(url); await page.waitForTimeout(900);
 for (const area of areas) console.log(area, await page.evaluate((area) => {

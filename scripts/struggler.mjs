@@ -2,7 +2,7 @@
 // back in and stops short of the target), the plunge. Prints the moves, the damage of each, and the distance to the
 // dummy after the roll and after the dash. node scripts/struggler.mjs [url]
 import { chromium } from 'playwright';
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 640, height: 400 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(process.argv[2] || 'http://localhost:5180/?chain'); await page.waitForTimeout(800);

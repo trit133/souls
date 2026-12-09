@@ -7,7 +7,7 @@ const url = process.argv[2] || 'http://localhost:5180/?chain';
 const SLOTS = { knight: { helmet: ['great', 'barbute', 'winged', 'crowned'], pauldronL: ['segmented', 'spiked', 'lion', 'sunburst'], pauldronR: ['segmented', 'spiked', 'lion', 'sunburst'], chest: ['plate', 'mail', 'radiant', 'dragonscale'], legs: ['greaves', 'mailskirt', 'kingsguard', 'ember'], sword: ['longsword', 'falchion', 'dawn', 'frostbrand'], shield: ['heater', 'round', 'kite', 'dragon'] },
   rogue: { mask: ['wrap', 'iron', 'bone', 'kitsune'], cloak: ['tattered', 'mantle', 'wraith', 'raven'], shirt: ['jerkin', 'brigandine', 'assassin', 'shadowweave'], bandL: ['cloth', 'bracer', 'serpent', 'blade'], bandR: ['cloth', 'bracer', 'serpent', 'blade'], knives: ['curved', 'stiletto', 'spectral', 'fang'] },
   mage: { shoulder: ['mantle', 'pauldron', 'crystal', 'phoenix'], shirt: ['runecoat', 'robe', 'starcape', 'archmage'], pants: ['trousers', 'greaves', 'runed', 'astral'], wand: ['rune', 'bone', 'starfall', 'ember'], sword: ['runeblade', 'steel', 'moonblade', 'voidedge'] } };
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 640, height: 560 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(url); await page.waitForTimeout(700);

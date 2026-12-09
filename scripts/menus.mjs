@@ -1,7 +1,7 @@
 // Screenshots of the menus in the title style (skins, settings, lobby before and in a room, sign in): node scripts/menus.mjs [tag] -> /tmp/look/<tag>-*.png
 import { chromium } from 'playwright';
 const tag = process.argv[2] || 'm0';
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('http://localhost:5180/?server=http%3A%2F%2F127.0.0.1%3A4111'); await page.waitForTimeout(800);

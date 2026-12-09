@@ -4,7 +4,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 mkdirSync('/tmp/look', { recursive: true });
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome' });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome' });
 const page = await (await b.newContext({ viewport: { width: 1250, height: 850 } })).newPage();
 await page.goto(process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : 'http://localhost:5180/'); await page.waitForTimeout(800);
 const AREAS = (process.argv[3] || 'ward,sump,spire,lantern,worm,glass').split(','), SALT = { ward: 0xa5f4, sump: 0x50b1, spire: 0x5711a, lantern: 0x1a7e4, worm: 0x3077a, glass: 0x61a55 };

@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').replace(/^export /gm, '');
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome' });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome' });
 const p = await b.newPage();
 p.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 await p.setContent('<html><body></body></html>');

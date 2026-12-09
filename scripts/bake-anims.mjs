@@ -33,7 +33,7 @@ if (existsSync('assets-src/mixamo/Locomotion Pack.')) JOBS.push(
 // any other Mixamo clip dropped straight in assets-src/mixamo: baked under its file name
 if (existsSync('assets-src/mixamo')) for (const f of readdirSync('assets-src/mixamo').filter((f) => /\.fbx$/i.test(f))) JOBS.push([`/assets-src/mixamo/${encodeURIComponent(f)}`, null, f.replace(/\.fbx$/i, '').replace(/\W+/g, '_'), { loop: true, gait: /walk|run|jog|strafe|back/i.test(f) }]);
 
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await b.newContext({ viewport: { width: 1200, height: 520 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
 await page.goto(url); await page.waitForTimeout(800);

@@ -6,7 +6,7 @@
 // cd server && PORT=4196 DB_PATH=:memory: node index.js)
 import { chromium } from 'playwright';
 const URL = process.argv[2] || `http://localhost:5181/?server=${encodeURIComponent('http://127.0.0.1:4196')}`;
-const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] });
+const b = await chromium.launch({ executablePath: '/home/h-e-r-b-i-e/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] });
 const errs = [], fails = [];
 const device = async (n) => {
   const page = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage();
